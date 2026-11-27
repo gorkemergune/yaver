@@ -14,6 +14,7 @@ from app.api import (
     chat,
     devices,
     employees,
+    google,
     health,
     jobs,
     office,
@@ -94,6 +95,8 @@ def create_app() -> FastAPI:
     app.include_router(auth.router, prefix="/api")
     # the phone's calendar can't log in: the feed checks its own secret token
     app.include_router(calendar.feed_router, prefix="/api")
+    # Google sends the browser back here after the login (one-time state, no session)
+    app.include_router(google.callback_router, prefix="/api")
     # Everything else needs a login when APP_PASSWORD is set.
     guarded = [Depends(require_auth)]
     for module in (
@@ -113,6 +116,7 @@ def create_app() -> FastAPI:
         bugs,
         reports,
         projects,
+        google,
     ):
         app.include_router(module.router, prefix="/api", dependencies=guarded)
     return app

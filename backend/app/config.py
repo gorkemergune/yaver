@@ -112,6 +112,17 @@ class Settings(BaseSettings):
     # token with read access to contents, issues, pull requests and metadata is enough.
     github_token: SecretStr | None = None
     github_startup_repo: str | None = None
+    # Google (Gmail read only + Calendar both ways), docs/tr/google-kurulum.md. An OAuth
+    # client of type "Desktop app"; the token is stored in the database, encrypted with
+    # GOOGLE_TOKEN_KEY (a Fernet key). Login once: scripts/google-login.ps1.
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    google_token_key: SecretStr | None = None
+    # where Google sends the browser back after the login: this stack's web address
+    google_redirect_uri: str = "http://127.0.0.1:8080/api/google/callback"
+    google_calendar_id: str = "primary"
+    google_sync_minutes: int = 10  # calendar sync every N minutes (scheduler)
+    google_sync_days: int = 60  # how far ahead the calendar is synced (and 7 days back)
 
     # --- Login ---
     # Proxies allowed to say who the client is (X-Forwarded-For / X-Forwarded-Proto): their

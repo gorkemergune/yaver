@@ -6,6 +6,7 @@ from app.db.models.audit import ChangeLog, LlmUsage
 from app.db.models.auth import AuthSession, DeviceKey
 from app.db.models.bugs import BugReport
 from app.db.models.conversation import Attachment, Conversation, Message
+from app.db.models.google import GoogleEventLink, OAuthPending, OAuthToken
 from app.db.models.integrations import IntegrationCall
 from app.db.models.jobs import JobRun
 from app.db.models.materials import (
@@ -57,6 +58,7 @@ __all__ = [
     "EmployeeTask",
     "Event",
     "Followup",
+    "GoogleEventLink",
     "Holiday",
     "IntegrationCall",
     "JobRun",
@@ -65,6 +67,8 @@ __all__ = [
     "MaterialSection",
     "Memory",
     "Message",
+    "OAuthPending",
+    "OAuthToken",
     "Project",
     "Proposal",
     "PushSubscription",

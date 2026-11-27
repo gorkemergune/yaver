@@ -74,6 +74,12 @@ yaver/
       integrations/          # web_search.py (Tavily Bearer / Brave, anahtar yoksa None; `Metered`: günlük sınır
                              #   WEB_SEARCH_DAILY_LIMIT, her çağrı `integration_calls`'a; sonuç kaynaklı, cevap
                              #   kaynak adı vermezse kod "Kaynaklar:" ekler), meta_ads.py (iskelet)
+      integrations/google/   # auth.py (masaüstü OAuth + PKCE, token `oauth_tokens`'ta Fernet ile şifreli, GOOGLE_TOKEN_KEY;
+                             #   yenileme reddedilince last_error), api.py (Gmail yalnız list + format=metadata, Takvim;
+                             #   googleapis URL'leri httpx log'una düşmez), mail.py (takip `contact`'ından yanıt: gönderen/
+                             #   konu/tarih/kısa özet, `mail_seen_id` ile bir kez), calendar.py (iki yönlü eşitleme,
+                             #   `google_event_links`; çakışmada `origin` kazanır), login.py (CLI; scripts/google-login.ps1).
+                             #   Callback `GET /api/google/callback` oturumsuz (tek kullanımlık state). docs/tr/google-kurulum.md
       startup/repo.py        # Venture + startup GitHub deposu (salt okunur): harita, hafta teslimleri, tarihli işler
                              #   -> takvim + takip (marker "[github:<key>]", tek change_set), hatırlatma / takibi kapatma
       content/calendar.py    # Creator: haftalık içerik takvimi TASLAĞI (bağlam kodda: topics, hatıralar, Venture notları,

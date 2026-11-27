@@ -3,6 +3,7 @@ questions. Built from the plan with templates (no LLM call: free, instant, works
 and is never rate-limited). Each section speaks for the yaver of its area."""
 
 import datetime as dt
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo
 
@@ -15,6 +16,7 @@ from app.core.localtime import local_datetime
 from app.core.time_resolver import MONTH_NAMES_TR, WEEKDAY_NAMES_TR
 from app.db.models import Course, Event, Followup
 from app.db.models.enums import EventKind, FollowupStatus, TaskStatus
+from app.integrations.google.mail import Reply
 from app.services.attendance import course_summary
 from app.services.schedule import DayPlan, PlanItem, get_day_plan
 from app.services.screen_time import checkin_line, day_summary
@@ -202,15 +204,24 @@ def next_check(followup: Followup, today: dt.date, at: dt.time, tz: ZoneInfo) ->
 
 
 async def build_followups(
-    session: AsyncSession, now: dt.datetime, today: dt.date, at: dt.time, tz: ZoneInfo, voice: Voice
+    session: AsyncSession,
+    now: dt.datetime,
+    today: dt.date,
+    at: dt.time,
+    tz: ZoneInfo,
+    voice: Voice,
+    mail: Mapping[int, Sequence[Reply]] | None = None,
 ) -> str | None:
-    """Asks about due follow-ups and moves their next check; None when nothing is due."""
+    """Asks about due follow-ups and moves their next check; None when nothing is due.
+    `mail`: replies Gmail found (app.integrations.google.mail) - told under their
+    follow-up, due today or not."""
+    mail = mail or {}
     rows = (
         await session.scalars(
             select(Followup).where(Followup.status == FollowupStatus.WAITING).order_by(Followup.id)
         )
     ).all()
-    due = [f for f in rows if followup_due(f, now, today)]
+    due = [f for f in rows if followup_due(f, now, today) or f.id in mail]
     if not due:
         return None
     for followup in due:
@@ -222,6 +233,12 @@ async def build_followups(
     lines: list[str] = []
     for owner, items in by_owner.items():
         lines.append(f"{voice.label(owner, FOLLOWUP_TOPICS.get(owner, 'Takip'))}: haber var mı?")
-        lines += [f"- {f.title}" for f in items]
+        for f in items:
+            replies = mail.get(f.id, ())
+            if not replies:
+                lines.append(f"- {f.title}")
+                continue
+            more = f" (+{len(replies) - 1} mail daha)" if len(replies) > 1 else ""
+            lines.append(f"- {f.title} · 📬 yanıt geldi: {replies[0].line(tz)}{more}")
     lines.append('Cevap verirsen işlerim ("hackathon kabul geldi", "henüz yok").')
     return "\n".join(lines)

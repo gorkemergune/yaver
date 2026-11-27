@@ -104,6 +104,7 @@ agents:
       - complete_task
       - set_week_label
       - get_projects
+      - check_mail               # Gmail, read only (Google connected): a follow-up's reply
     briefing_section: Ajanda
 
   - id: discipline
@@ -145,7 +146,7 @@ agents:
     shift: Her sabah bekleyen başvuru dönüşlerini kontrol eder ve defterine yazar.
     shift_jobs:
       - {job: followup_watch, at: "10:00", title: Bekleyen başvuru dönüşlerine bakıyor}
-    tools: [add_followup, update_followup, add_task, complete_task, add_event, update_event, remember, web_search, get_projects]
+    tools: [add_followup, update_followup, add_task, complete_task, add_event, update_event, remember, web_search, get_projects, check_mail]
 
   - id: startup
     name: Venture

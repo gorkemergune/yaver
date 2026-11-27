@@ -110,6 +110,8 @@ def describe_followup(followup: Followup) -> dict[str, Any]:
         data["check_on"] = followup.check_on.isoformat()
     if followup.project_id:
         data["project_id"] = followup.project_id
+    if followup.contact:
+        data["contact"] = followup.contact
     return data
 
 
@@ -120,6 +122,9 @@ class AddFollowupArgs(BaseModel):
     check_on: dt.date | None = Field(None, description="for on_date, " + ISO_DATE)
     related_event_id: int | None = None
     project: str | None = Field(None, description=PROJECT_HELP)
+    contact: str | None = Field(
+        None, description="who will answer: an email, a domain or a company name (Gmail check)"
+    )
 
 
 @tool(
@@ -143,6 +148,7 @@ async def add_followup(args: AddFollowupArgs, ctx: ToolContext) -> ToolResult:
         check_on=args.check_on,
         related_event_id=args.related_event_id,
         owner_id=ctx.agent_id,  # Mentor's application follow-ups stay Mentor's
+        contact=(args.contact or "").strip() or None,
         project_id=await project_id_for(ctx, args.project),
     )
     ctx.session.add(followup)
@@ -155,6 +161,9 @@ class UpdateFollowupArgs(BaseModel):
     title: str | None = Field(None, description="to find it if the id is not known")
     status: Literal["waiting", "positive", "negative", "done"] | None = None
     notes: str | None = None
+    contact: str | None = Field(
+        None, description="who will answer: an email, a domain or a company name (Gmail check)"
+    )
 
 
 @tool(
@@ -181,6 +190,8 @@ async def update_followup(args: UpdateFollowupArgs, ctx: ToolContext) -> ToolRes
         followup.status = FollowupStatus(args.status)
     if args.notes is not None:
         followup.notes = args.notes
+    if args.contact is not None:
+        followup.contact = args.contact.strip() or None
     followup.last_checked_at = ctx.now
     await ctx.recorder.updated(followup, before)
     return {"updated": describe_followup(followup)}

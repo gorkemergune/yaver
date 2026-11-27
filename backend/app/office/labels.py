@@ -36,6 +36,7 @@ TOOL_LABELS: dict[str, str] = {
     "update_project": "Projeyi güncelliyor",
     "close_project": "Projeyi kapatıyor",
     "link_to_project": "Projeye bağlıyor",
+    "check_mail": "Gmail'e bakıyor",
     "remember": "Not ediyor",
     "forget": "Bilgiyi siliyor",
     "add_note": "Defterine yazıyor",

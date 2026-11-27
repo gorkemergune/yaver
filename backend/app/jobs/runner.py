@@ -17,9 +17,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.agent.pending import proposal_pending
 from app.agent.team import Team, get_team, load_team_config
 from app.config import Settings, get_settings
-from app.db.models import Conversation, JobRun, Message
-from app.db.models.enums import ConversationMode, MessageRole
+from app.db.models import Conversation, Followup, JobRun, Message
+from app.db.models.enums import ConversationMode, FollowupStatus, MessageRole
 from app.db.session import get_sessionmaker
+from app.integrations.google.mail import followup_replies, mark_told
 from app.jobs.content import Voice, build_briefing, build_checkin, build_followups
 from app.jobs.exam_prep import draft_exam_prep
 from app.jobs.weekly_plan import draft_week
@@ -212,9 +213,17 @@ async def _build(
     elif job_id == "checkin":
         text = await build_checkin(session, today, settings.tz, voice)
     else:
+        waiting = (
+            await session.scalars(select(Followup).where(Followup.status == FollowupStatus.WAITING))
+        ).all()
+        # Gmail (read only): has the one a follow-up waits for answered? Told once.
+        mail = await followup_replies(session, settings, waiting, now)
         text = await build_followups(
-            session, now, today, parse_hhmm(settings.followup_time), settings.tz, voice
+            session, now, today, parse_hhmm(settings.followup_time), settings.tz, voice, mail
         )
+        if text:
+            for followup in waiting:
+                mark_told(followup, mail.get(followup.id, []))
     return text, None
 
 

@@ -21,6 +21,7 @@ from app.core.change_log import NothingToUndoError, undo_change_set
 from app.db.models import Conversation
 from app.db.models.enums import ConversationMode
 from app.db.session import get_session, get_sessionmaker
+from app.integrations.google import auth
 from app.llm.router import LLMUnavailableError, get_router
 from app.office.state import get_office
 
@@ -31,7 +32,7 @@ router = APIRouter(tags=["chat"])
 @lru_cache
 def get_coordinator() -> Coordinator:
     return Coordinator(
-        get_router(), get_team(), get_settings(), get_office(), after_message=review_plan_after
+        get_router(), get_team(), get_settings(), get_office(), after_message=after_chat
     )
 
 
@@ -63,6 +64,35 @@ async def _review_plan() -> None:
         await run_job("exam_prep", force=True, record=False, office=get_office())
     except Exception:
         logger.exception("Review plan after a new exam failed")
+
+
+def changes_events(reply: ChatReply) -> bool:
+    return any(c["entity"] == "events" for c in reply.changes)
+
+
+def calendar_sync_after(reply: ChatReply) -> None:
+    """An event added / changed / deleted in the chat reaches Google now, not at the next
+    scheduled sync (only with Google configured; not connected = nothing happens)."""
+    if not changes_events(reply) or auth.missing_settings(get_settings()):
+        return
+    task = asyncio.create_task(_calendar_sync())
+    _background.add(task)
+    task.add_done_callback(_background.discard)
+
+
+async def _calendar_sync() -> None:
+    from app.jobs.scheduler import run_google_sync
+
+    try:
+        await asyncio.sleep(1)
+        await run_google_sync()
+    except Exception:
+        logger.exception("Calendar sync after a message failed")
+
+
+def after_chat(reply: ChatReply) -> None:
+    review_plan_after(reply)
+    calendar_sync_after(reply)
 
 
 def get_session_factory() -> async_sessionmaker[AsyncSession]:

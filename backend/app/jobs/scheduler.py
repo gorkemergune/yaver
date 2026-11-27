@@ -74,6 +74,8 @@ async def run_scheduled(job_id: str) -> None:
             await run_shift_job(job_id, office=get_office())
         elif job_id == MEETING_PREP:
             await meeting_prep.run_meeting_prep()
+        elif job_id == GOOGLE_SYNC:
+            await run_google_sync()
         elif job_id in JOB_IDS:
             known: JobId = job_id  # narrowed by the `in JOB_IDS` check
             await run_job(known, office=get_office())
@@ -84,6 +86,19 @@ async def run_scheduled(job_id: str) -> None:
 
 
 MEETING_PREP = "meeting_prep"  # Venture, an hour before a startup meeting (every few minutes)
+GOOGLE_SYNC = (
+    "google_sync"  # the calendar both ways (every GOOGLE_SYNC_MINUTES; idle if not connected)
+)
+
+
+async def run_google_sync() -> None:
+    from app.db.session import get_sessionmaker
+    from app.integrations.google.calendar import sync_calendar
+
+    settings = get_settings()
+    async with get_sessionmaker()() as session:
+        await sync_calendar(session, settings, dt.datetime.now(dt.UTC))
+        await session.commit()
 
 
 def jobstore_url(settings: Settings) -> str:
@@ -123,6 +138,16 @@ def start_scheduler(settings: Settings | None = None) -> AsyncIOScheduler:
         name=MEETING_PREP,
         replace_existing=True,
         misfire_grace_time=meeting_prep.CHECK_MINUTES * 60,
+    )
+    sync_minutes = max(2, settings.google_sync_minutes)
+    scheduler.add_job(
+        run_scheduled,
+        IntervalTrigger(minutes=sync_minutes, timezone=settings.tz),
+        args=[GOOGLE_SYNC],
+        id=GOOGLE_SYNC,
+        name=GOOGLE_SYNC,
+        replace_existing=True,
+        misfire_grace_time=sync_minutes * 60,
     )
     scheduler.start()
     logger.info(

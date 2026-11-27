@@ -165,3 +165,57 @@ async def draft_content_calendar(args: ContentCalendarArgs, ctx: ToolContext) ->
     if note is not None:
         ctx.notes.append(note_event(note))
     return {"draft": result.text, "posts": result.posts, "trends": result.trends, "posted": False}
+
+
+class CheckMailArgs(BaseModel):
+    followup: str | None = Field(None, description="the follow-up's title (a word is enough)")
+    sender: str | None = Field(None, description="an email, domain or name, without a follow-up")
+
+
+@tool(
+    "check_mail",
+    "Gmail, read only: has a reply come from who a follow-up waits for (or a sender)? "
+    "Sender, subject, date and a short snippet; the mail itself is not read.",
+    CheckMailArgs,
+)
+async def check_mail(args: CheckMailArgs, ctx: ToolContext) -> ToolResult:
+    import datetime as dt
+
+    from app.agent.tools.matching import matches
+    from app.db.models import Followup
+    from app.integrations.google import auth
+    from app.integrations.google.api import api_for
+    from app.integrations.google.mail import replies_from
+
+    settings = get_settings()
+    state = await auth.status(ctx.session, settings)
+    if not state.connected:
+        return await _pending(ctx, "google", state.note)
+    if args.followup:
+        rows = (await ctx.session.scalars(select(Followup))).all()
+        found = [f for f in rows if matches(args.followup, f.title)]
+        if len(found) != 1:
+            raise ToolError("follow-up not found or ambiguous", candidates=[f.title for f in found])
+        followup = found[0]
+        if not followup.contact:
+            raise ToolError(
+                "this follow-up has no contact: ask who will answer (an email, a domain or "
+                "the company's name) and save it with update_followup contact"
+            )
+        contact, since = followup.contact, followup.created_at
+    elif args.sender and args.sender.strip():
+        contact, since = args.sender.strip(), ctx.now - dt.timedelta(days=30)
+    else:
+        raise ToolError("give a follow-up or a sender")
+    try:
+        async with api_for(ctx.session, settings, ctx.now) as api:
+            replies = await replies_from(api, contact, since)
+    except auth.GoogleError as exc:
+        raise ToolError(str(exc)) from exc
+    return {
+        "from": contact,
+        "since": since.astimezone(ctx.tz).date().isoformat(),
+        "replies": [r.as_dict(ctx.tz) for r in replies],
+        "note": "only sender, subject, date and a snippet are known; say there is a reply "
+        "(or none yet); for its content the user reads the mail",
+    }

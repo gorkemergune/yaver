@@ -27,6 +27,7 @@ from app.db.models.enums import ConversationMode, EventKind, FollowupStatus, Mes
 from app.db.session import get_sessionmaker
 from app.integrations import github as gh
 from app.integrations import web_search as websearch
+from app.integrations.google.mail import followup_replies
 from app.integrations.meta_ads import NO_CREDENTIALS, NOT_BUILT, ads_status
 from app.llm.router import get_router
 from app.materials import sources as course_sources
@@ -202,10 +203,17 @@ async def followup_watch(ctx: ShiftContext) -> str | None:
     mine = [f for f in waiting if followup_owner(f.owner_id) == ctx.employee_id]
     if not mine:
         return None
+    # Gmail: a reply from the contact is noted here; the chat tells it at FOLLOWUP_TIME
+    # (the follow-ups message marks it told)
+    mail = await followup_replies(ctx.session, ctx.settings, mine, ctx.now)
     items = []
     for f in mine:
         days = (ctx.now - f.created_at).days
-        items.append(f"{f.title} ({days} gündür)" if days >= 1 else f.title)
+        item = f"{f.title} ({days} gündür)" if days >= 1 else f.title
+        if mail.get(f.id):
+            reply = mail[f.id][0]
+            item += f" · 📬 {reply.sender} yanıt verdi ({_day(reply.at.astimezone(ctx.tz))})"
+        items.append(item)
     return "Dönüş bekleniyor: " + ", ".join(items)
 
 

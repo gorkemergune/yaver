@@ -5,7 +5,8 @@ masked in uvicorn's access log. nginx has its own config (web/nginx.conf)."""
 import logging
 import re
 
-_SECRET_PARAMS = re.compile(r"((?:^|[?&])(?:token|key|password)=)[^&\s]+", re.IGNORECASE)
+# the Google login callback's code and state too (GET /api/google/callback?state=..&code=..)
+_SECRET_PARAMS = re.compile(r"((?:^|[?&])(?:token|key|password|code|state)=)[^&\s]+", re.IGNORECASE)
 MASK = "***"
 
 

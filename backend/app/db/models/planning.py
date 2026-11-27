@@ -87,6 +87,11 @@ class Followup(TimestampMixin, Base):
     # The employee whose follow-up this is (agents.yaml id: "career" for internship / job
     # applications, "startup" for the repo's dated items); NULL = the agenda employee's.
     owner_id: Mapped[str | None] = mapped_column(String(40))
+    # who should answer (an address, a domain or a name: "ik@iceberg.com", "iceberg.com",
+    # "Iceberg"): with Google connected, Gmail is checked for a reply from them
+    contact: Mapped[str | None] = mapped_column(String(200))
+    # the newest reply already told in the chat (Gmail message id), not told twice
+    mail_seen_id: Mapped[str | None] = mapped_column(String(100))
     project_id: Mapped[int | None] = mapped_column(
         ForeignKey("projects.id", ondelete="SET NULL"), index=True
     )

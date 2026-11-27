@@ -8,6 +8,7 @@ dependencies = [
     "anthropic>=2.10",
     "apscheduler>=3.11,<4",
     "asyncpg>=0.30",
+    "cryptography>=42",  # the Google token at rest (Fernet)
     "fastapi>=0.115",
     "fastembed>=0.5",
     "httpx2>=2.16",  # web search, GitHub (imported directly; not only via anthropic)
