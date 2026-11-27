@@ -28,6 +28,7 @@ from app.office.notebook import record_shift
 from app.office.rituals import day_report, meeting, standup_reports, standup_section
 from app.office.shifts import OverBudgetError, run_shift
 from app.office.state import Office
+from app.services.projects import weekly_review
 from app.services.push import Notification, preview, send_push
 
 logger = logging.getLogger(__name__)
@@ -171,9 +172,21 @@ async def _build(
     voice = Voice(team, config.briefing_style != "single_voice")
     host = team.coordinator.id
     if job_id == "weekly_plan":
-        async with meeting(office, host, config.weekly_plan.order, "Haftalık toplantı"):
+        names = {m.id: m.name for m in (team.coordinator, *team.agents)}
+        review = await weekly_review(session, now, settings.tz, names)
+        # the project owners sit in too: their deliverables and quiet projects come up
+        guests = [*config.weekly_plan.order, *(review[1] if review else [])]
+        async with meeting(office, host, guests, "Haftalık toplantı"):
             drafted = await draft_week(session, llm or get_router(), today, settings.tz)
-        return drafted if drafted else (None, None)
+        if review is None:
+            return drafted if drafted else (None, None)
+        if drafted is None:  # no task draft this week: the project review alone
+            return f"Haftalık toplantı 🗓\n\n{review[0]}", None
+        draft, context = drafted
+        head, question, tail = draft.rpartition("\n\nUygun mu?")
+        if question:  # the review before the draft's closing question
+            return f"{head}\n\n{review[0]}{question}{tail}", context
+        return f"{draft}\n\n{review[0]}", context
     if job_id == "day_report":
         return await day_report(session, team, llm or get_router(), now, settings.tz), None
     if job_id == "exam_prep":

@@ -164,6 +164,8 @@ OWN_PART_HINTS = {
     "9-17') it is a weekly block: delegate it (agenda area)",
     "question": "a question: answer it yourself with get_day_plan / get_week_plan",
     "undo": "call undo yourself",
+    "project": "a project as a whole: add_project / update_project / close_project / "
+    "get_projects yourself (owner: the employee whose area it is)",
 }
 
 

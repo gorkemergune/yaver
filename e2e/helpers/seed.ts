@@ -68,3 +68,20 @@ export function seedEvent(title: string, dayOffset: number, start = "14:00", end
       RETURNING id;`),
   );
 }
+
+/** A project (owner Venture) with an open task, and a deliverable `dueInDays` from today. */
+export function seedProject(name: string, task: string, dueInDays = 3): number {
+  const id = Number(
+    scalar(`
+      INSERT INTO projects (name, area, owner_id, next_due_on, next_due_title, links)
+      VALUES (${lit(name)}, 'startup', 'startup',
+        (now() AT TIME ZONE 'Europe/Istanbul')::date + ${String(dueInDays)}, 'Demo günü',
+        '[{"label": "GitHub", "url": "https://github.com/acme/demo"}]')
+      RETURNING id;`),
+  );
+  sql(`
+    INSERT INTO tasks (title, scope, date, project_id)
+    VALUES (${lit(task)}, 'day', (now() AT TIME ZONE 'Europe/Istanbul')::date + 1, ${String(id)});
+  `);
+  return id;
+}

@@ -17,6 +17,7 @@ Intent = Literal[
     "startup",  # the startup, its repo, competitors, its week hand-ins
     "career",  # internships, jobs, CV, applications
     "social",  # friends, birthdays, social plans and gifts
+    "project",  # a project as such: start / update / close / list ("Nexa Lab projesi")
     "memory",  # a lasting fact about the user ("cuma günleri Medipol'deyim")
     "question",  # what is on the plan, what was done; any question to the coordinator
     "undo",  # "geri al"
@@ -39,6 +40,7 @@ OWNERS: dict[str, str | None] = {
     "startup": "startup",
     "career": "career",
     "social": "social",
+    "project": None,  # the coordinator keeps the project list (add / update / close)
     "memory": None,
     "question": None,
     "undo": None,

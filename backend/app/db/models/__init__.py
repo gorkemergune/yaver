@@ -18,6 +18,7 @@ from app.db.models.materials import (
 )
 from app.db.models.office import Employee, EmployeeNote, EmployeeState, EmployeeTask
 from app.db.models.planning import Followup, Memory, Task
+from app.db.models.projects import Project
 from app.db.models.proposals import Proposal
 from app.db.models.push import PushSubscription
 from app.db.models.schedule import (
@@ -62,6 +63,7 @@ __all__ = [
     "MaterialSection",
     "Memory",
     "Message",
+    "Project",
     "Proposal",
     "PushSubscription",
     "RecurringBlock",

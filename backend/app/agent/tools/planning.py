@@ -7,6 +7,7 @@ from sqlalchemy import select
 from app.agent.context import ToolContext
 from app.agent.tools import ToolError, ToolResult, tool
 from app.agent.tools.matching import matches
+from app.agent.tools.projects import project_id_for
 from app.agent.tools.schedule import ISO_DATE
 from app.core.time_resolver import week_start
 from app.db.models import Event, Followup, Task
@@ -18,6 +19,8 @@ from app.db.models.enums import (
     TaskStatus,
 )
 
+PROJECT_HELP = "the project it belongs to, by name (only if the user names one)"
+
 # --- tasks -----------------------------------------------------------------------------
 
 
@@ -27,6 +30,8 @@ def describe_task(task: Task) -> dict[str, Any]:
         data["date"] = task.date.isoformat()
     if task.week_start:
         data["week_start"] = task.week_start.isoformat()
+    if task.project_id:
+        data["project_id"] = task.project_id
     return data
 
 
@@ -34,6 +39,7 @@ class AddTaskArgs(BaseModel):
     title: str
     date: dt.date | None = Field(None, description="for a one-day task, " + ISO_DATE)
     week_of: dt.date | None = Field(None, description="any date in the week, for a weekly task")
+    project: str | None = Field(None, description=PROJECT_HELP)
 
     @model_validator(mode="after")
     def _one_scope(self) -> "AddTaskArgs":
@@ -52,6 +58,7 @@ async def add_task(args: AddTaskArgs, ctx: ToolContext) -> ToolResult:
         date=args.date,
         week_start=week_start(args.week_of) if args.week_of else None,
         source=TaskSource.AGENT,
+        project_id=await project_id_for(ctx, args.project),
     )
     ctx.session.add(task)
     await ctx.recorder.created(task)
@@ -101,6 +108,8 @@ def describe_followup(followup: Followup) -> dict[str, Any]:
         data["every_n_days"] = followup.every_n_days
     if followup.check_on:
         data["check_on"] = followup.check_on.isoformat()
+    if followup.project_id:
+        data["project_id"] = followup.project_id
     return data
 
 
@@ -110,6 +119,7 @@ class AddFollowupArgs(BaseModel):
     every_n_days: int | None = Field(None, ge=1)
     check_on: dt.date | None = Field(None, description="for on_date, " + ISO_DATE)
     related_event_id: int | None = None
+    project: str | None = Field(None, description=PROJECT_HELP)
 
 
 @tool(
@@ -133,6 +143,7 @@ async def add_followup(args: AddFollowupArgs, ctx: ToolContext) -> ToolResult:
         check_on=args.check_on,
         related_event_id=args.related_event_id,
         owner_id=ctx.agent_id,  # Mentor's application follow-ups stay Mentor's
+        project_id=await project_id_for(ctx, args.project),
     )
     ctx.session.add(followup)
     await ctx.recorder.created(followup)

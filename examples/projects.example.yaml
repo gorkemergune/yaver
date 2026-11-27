@@ -1,0 +1,23 @@
+# Uydurma örnek: scripts/seed-projects.ps1 -File examples/projects.example.yaml
+# Kendi listen data/projects.seed.yaml'da durur (gitignore'da, commit edilmez).
+projects:
+  - name: Örnek Girişim
+    area: startup             # startup | work | research | event | school | personal | other
+    owner: startup            # agents.yaml çalışan id'si
+    links:
+      - {label: GitHub, env: GITHUB_STARTUP_REPO}   # .env'deki owner/name -> github.com bağlantısı
+  - name: "Acme: veri paneli stajı"
+    area: work
+    owner: career
+    next_due_on: 2026-12-15
+    next_due_title: Ara sunum
+  - name: Bitirme projesi
+    area: research
+    owner: academic
+    next_due_in_days: 30      # betiğin çalıştığı günden 30 gün sonra
+    next_due_title: Literatür taraması
+  - name: Kişisel site
+    area: personal
+    owner: yaver
+    links:
+      - {label: Site, url: https://example.com}

@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from app.agent.context import ToolContext
 from app.agent.tools import ToolError, ToolResult, tool
 from app.agent.tools.matching import require_course
+from app.agent.tools.projects import project_id_for
 from app.agent.tools.schedule import ISO_DATE
 from app.db.models import Event
 from app.db.models.enums import EventKind
@@ -79,6 +80,9 @@ class AddEventArgs(BaseModel):
         max_length=20,
         description="exam / quiz topics the user named (linked list, stack...)",
     )
+    project: str | None = Field(
+        None, description="the project it belongs to, by name (only if the user names one)"
+    )
 
 
 @tool(
@@ -102,6 +106,7 @@ async def add_event(args: AddEventArgs, ctx: ToolContext) -> ToolResult:
         notes=with_topics(args.notes, args.topics),
         # a startup meeting is Venture's to prepare for (before the snapshot: undo knows it)
         owner_id=meeting.owner_for(args.kind, args.title, args.notes, args.location),
+        project_id=await project_id_for(ctx, args.project),
     )
     ctx.session.add(event)
     await ctx.recorder.created(event)

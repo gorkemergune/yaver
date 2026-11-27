@@ -17,6 +17,7 @@ from app.api import (
     health,
     jobs,
     office,
+    projects,
     push,
     reports,
     screen_time,
@@ -111,6 +112,7 @@ def create_app() -> FastAPI:
         devices,
         bugs,
         reports,
+        projects,
     ):
         app.include_router(module.router, prefix="/api", dependencies=guarded)
     return app

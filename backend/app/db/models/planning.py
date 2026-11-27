@@ -48,6 +48,9 @@ class Task(TimestampMixin, Base):
     )
     notes: Mapped[str | None] = mapped_column(Text)
     completed_at: Mapped[dt.datetime | None]
+    project_id: Mapped[int | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="SET NULL"), index=True
+    )
 
 
 class Followup(TimestampMixin, Base):
@@ -84,6 +87,9 @@ class Followup(TimestampMixin, Base):
     # The employee whose follow-up this is (agents.yaml id: "career" for internship / job
     # applications, "startup" for the repo's dated items); NULL = the agenda employee's.
     owner_id: Mapped[str | None] = mapped_column(String(40))
+    project_id: Mapped[int | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="SET NULL"), index=True
+    )
 
 
 class Memory(TimestampMixin, Base):

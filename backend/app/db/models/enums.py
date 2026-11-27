@@ -121,3 +121,23 @@ class EmployeeTaskStatus(StrEnum):
     RUNNING = "running"
     DONE = "done"
     FAILED = "failed"
+
+
+class ProjectArea(StrEnum):
+    STARTUP = "startup"
+    WORK = "work"  # a job / internship
+    RESEARCH = "research"
+    EVENT = "event"  # an application, a hackathon, an event to organise
+    SCHOOL = "school"  # school activities besides the courses (debate club...)
+    PERSONAL = "personal"
+    OTHER = "other"
+
+
+class ProjectStatus(StrEnum):
+    ACTIVE = "active"
+    PAUSED = "paused"
+    DONE = "done"
+    DROPPED = "dropped"
+
+
+OPEN_PROJECT_STATUSES = frozenset({ProjectStatus.ACTIVE, ProjectStatus.PAUSED})

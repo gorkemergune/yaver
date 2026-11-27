@@ -43,6 +43,11 @@ export const BoardIcon = (p: IconProps) => (
     <rect x="16" y="4" width="5" height="7" rx="1.5" />
   </Icon>
 );
+export const FolderIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" />
+  </Icon>
+);
 /** An isometric desk: the office. */
 export const OfficeIcon = (p: IconProps) => (
   <Icon {...p}>

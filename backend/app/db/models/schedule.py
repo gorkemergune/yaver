@@ -121,6 +121,9 @@ class Event(TimestampMixin, Base):
     owner_id: Mapped[str | None] = mapped_column(String(50))
     # when that preparation message went out (once)
     prep_sent_at: Mapped[dt.datetime | None]
+    project_id: Mapped[int | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="SET NULL"), index=True
+    )
 
 
 class Attendance(TimestampMixin, Base):

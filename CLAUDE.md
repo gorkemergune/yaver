@@ -41,7 +41,7 @@ yaver/
       main.py
       config.py              # pydantic-settings, .env
       db/                    # session, base, models/
-      api/                   # routers: chat, office, employees, schedule, briefing, materials, usage, push
+      api/                   # routers: chat, office, employees, schedule, briefing, materials, usage, push, projects
       agent/
         coordinator.py       # isteği böler, delegate eder, birleştirir
         team.py              # agents.yaml yükleme, yaver tanımları
@@ -114,6 +114,7 @@ yaver/
 - `attendance` — course_id, date, status (present|absent|excused)
 - `tasks` — günlük/haftalık görevler: title, scope (day|week), date/week_start, status, source (user|agent|weekly_plan)
 - `followups` — takip: title, status (waiting|positive|negative|done), check_rule (daily|every_n_days|on_date), next_check_at, related_event_id
+- `projects` — proje (Nexa Lab, staj işi, araştırma, başvuru…): ad, alan (startup|work|research|event|school|personal|other), `owner_id` (sahip çalışan; verilmezse alana göre, `services/projects.AREA_OWNERS`), durum (active|paused|done|dropped), sonraki teslim (`next_due_on` + başlık), `links` (JSON), notlar. `tasks` / `followups` / `events` `project_id` ile bağlanır (`add_task`/`add_event`/`add_followup` `project` adı, `link_to_project`). Niyet `project` koordinatörün (`add_project`/`update_project`/`close_project`/`get_projects`); uzmanlar yalnız `get_projects` okur. "Hareket" = proje ya da bağlı kayıtların en yeni `updated_at`'i; Pazar toplantısı (haftalık plan mesajı) 14 gün içindeki teslimleri ve 7 gündür hareketsiz aktif projeleri kodda listeler, sahipleri toplantıya katar. `GET /api/projects`, `/api/projects/{id}` (Projeler sekmesi, salt okunur). Toplu ekleme: `scripts/seed-projects.ps1` (`app/services/project_seed.py`, liste `data/projects.seed.yaml`, örnek `examples/projects.example.yaml`; idempotent, önce yedek)
 - `memories` — kalıcı bilgiler ("Cuma günleri Medipol'deyim"): category, content, active
 - `course_materials` + `material_chunks` (pgvector) — syllabus, notlar, slaytlar; week_no
 - `study_sheets` — course_id, week_no, content_md, model

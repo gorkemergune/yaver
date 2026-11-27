@@ -33,7 +33,8 @@ coordinator:
     Ekibin başı. Kullanıcıyla ilk muhatap olan, isteği parçalara ayırıp doğru yavere
     devreden, sonuçları tek cevapta toplayan asistan. Kısa, net, samimi.
   tier: fast
-  tools: [delegate, get_day_plan, get_week_plan, undo, remember, forget]
+  # projects (startup, internship work, research, applications): the coordinator keeps the list
+  tools: [delegate, get_day_plan, get_week_plan, undo, remember, forget, get_projects, add_project, update_project, close_project, link_to_project]
   # Simple one-area messages ("bugün linear iptal") are done directly, without delegating.
   # Attendance always goes to the classes yaver: its prompt has the class-hour rules.
   fast_path_tools: [cancel_block_on, add_event, add_task, complete_task]
@@ -71,6 +72,7 @@ agents:
       - get_exam_scope           # "sınav için ne çalışmalıyım?": the next exam's weeks, sections, pages
       - save_material            # uploaded notes -> course + week, searchable
       - generate_study_sheet     # writes with the smart tier, sources from search_materials
+      - get_projects             # its projects (research, school); changes to a project: Yaver
     briefing_section: Dersler
     shift_jobs:
       # shared course notes (python -m app.materials.sources add ...): new / changed tabs
@@ -101,6 +103,7 @@ agents:
       - add_task
       - complete_task
       - set_week_label
+      - get_projects
     briefing_section: Ajanda
 
   - id: discipline
@@ -142,7 +145,7 @@ agents:
     shift: Her sabah bekleyen başvuru dönüşlerini kontrol eder ve defterine yazar.
     shift_jobs:
       - {job: followup_watch, at: "10:00", title: Bekleyen başvuru dönüşlerine bakıyor}
-    tools: [add_followup, update_followup, add_task, complete_task, add_event, update_event, remember, web_search]
+    tools: [add_followup, update_followup, add_task, complete_task, add_event, update_event, remember, web_search, get_projects]
 
   - id: startup
     name: Venture
@@ -176,6 +179,7 @@ agents:
       - add_followup
       - update_followup
       - remember
+      - get_projects
 
   - id: ads
     name: Metrics
