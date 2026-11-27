@@ -141,3 +141,8 @@ class ProjectStatus(StrEnum):
 
 
 OPEN_PROJECT_STATUSES = frozenset({ProjectStatus.ACTIVE, ProjectStatus.PAUSED})
+
+
+class WorkoutStatus(StrEnum):
+    DONE = "done"
+    SKIPPED = "skipped"

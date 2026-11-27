@@ -121,7 +121,7 @@ agents:
     tools:
       - add_recurring_block      # kind=sport
       - cancel_block_on
-      - log_workout              # Faz 1
+      - log_workout              # done / skipped, the week's tally
       - add_task
       - complete_task
       - get_screen_time          # sent by the desktop app

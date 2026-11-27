@@ -36,6 +36,7 @@ from app.db.models.screen import ScreenTimeDay
 from app.db.models.secrets import AppSecret
 from app.db.models.study import StudySheet
 from app.db.models.weeks import WeekLabel
+from app.db.models.workouts import Workout
 
 __all__ = [
     "AdMetric",
@@ -84,4 +85,5 @@ __all__ = [
     "Task",
     "Term",
     "WeekLabel",
+    "Workout",
 ]

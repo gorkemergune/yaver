@@ -54,7 +54,8 @@ def test_every_yaver_gets_the_common_tools_and_planned_ones_are_skipped() -> Non
     assert "log_attendance" in names
     discipline = team.get("discipline")
     assert discipline is not None
-    assert "log_workout" not in [t.name for t in discipline.tools]  # planned: skipped
+    assert "log_workout" in [t.name for t in discipline.tools]
+    assert "set_app_limit" not in [t.name for t in discipline.tools]  # planned: skipped
     assert "resolve_date" in [t.name for t in team.coordinator.tools]
 
 
@@ -232,7 +233,7 @@ def test_fast_path_tools_go_to_the_coordinator() -> None:
 
 def test_unknown_fast_path_tool_is_rejected() -> None:
     data = _example()
-    data["coordinator"]["fast_path_tools"] = ["log_workout"]  # planned, not built
+    data["coordinator"]["fast_path_tools"] = ["set_app_limit"]  # planned, not built
 
     with pytest.raises(ValidationError, match="fast_path_tools"):
         TeamConfig.model_validate(data)

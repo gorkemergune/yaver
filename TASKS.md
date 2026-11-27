@@ -69,4 +69,4 @@ Claude Code ile sırayla. Her madde ayrı commit. Bitince `[x]`.
 - [ ] Web Push + iPhone (Görkem)
 - [ ] Tailscale + HTTPS (Görkem)
 - [ ] Basit auth (Görkem)
-- [ ] Spor kaydı aracı (`log_workout`)
+- [x] Spor kaydı aracı (`log_workout`) — 28 Kasım: `workouts`, check-in ✓/✗ ve haftalık sayım

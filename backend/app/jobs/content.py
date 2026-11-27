@@ -318,8 +318,7 @@ async def build_checkin(
     if sport:
         lines.append(
             f"- {voice.label('discipline', 'Spor')}: "
-            + "; ".join(_item(i) for i in sport)
-            + " - yaptın mı?"
+            + await _sport_line(session, today, tz, sport)
         )
     if tasks:
         lines.append("- **Görevler**: " + ", ".join(tasks) + " - bitti mi?")
@@ -335,6 +334,33 @@ async def build_checkin(
         '("spor hariç hepsi tamam").'
     )
     return "\n".join(lines)
+
+
+async def _sport_line(
+    session: AsyncSession, today: dt.date, tz: ZoneInfo, sport: list[PlanItem]
+) -> str:
+    """Today's sport blocks: the ones already logged with ✓ / ✗, a question for the rest,
+    and the week's tally ("bu hafta 2/3")."""
+    from app.db.models import Workout
+    from app.db.models.enums import WorkoutStatus
+    from app.services.workouts import week_tally
+
+    logged = {
+        w.block_id: w.status
+        for w in (await session.scalars(select(Workout).where(Workout.date == today))).all()
+    }
+    parts = []
+    for item in sport:
+        status = logged.get(item.source_id) if item.source == "block" else None
+        mark = "" if status is None else " ✓" if status is WorkoutStatus.DONE else " ✗"
+        parts.append(_item(item) + mark)
+    text = "; ".join(parts)
+    if any(i.source != "block" or i.source_id not in logged for i in sport):
+        text += " - yaptın mı?"
+    tally = await week_tally(session, today, tz)
+    if tally["planned"]:
+        text += f" (bu hafta {tally['done']}/{tally['planned']})"
+    return text
 
 
 async def tomorrow_prep(session: AsyncSession, today: dt.date, tz: ZoneInfo) -> str | None:
