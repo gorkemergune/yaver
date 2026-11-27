@@ -26,6 +26,8 @@ logger = logging.getLogger(__name__)
 TIMEOUT_SECONDS = 15.0
 PENDING_NOTE = "Web arama anahtarı bekleniyor (TAVILY_API_KEY ya da BRAVE_API_KEY)."
 INTEGRATION = "web_search"
+SNIPPET_CHARS = 400  # what a chat answer gets of a result
+CONTENT_CHARS = 1500  # kept (a research summary reads more of each result)
 # tests swap in a fake provider API (httpx2.MockTransport)
 TRANSPORT: httpx2.AsyncBaseTransport | None = None
 
@@ -55,8 +57,9 @@ class SearchResult:
     def site(self) -> str:
         return urlparse(self.url).netloc.removeprefix("www.")
 
-    def as_dict(self) -> dict[str, str]:
-        data = {"title": self.title, "url": self.url, "site": self.site, "snippet": self.snippet}
+    def as_dict(self, chars: int = SNIPPET_CHARS) -> dict[str, str]:
+        snippet = self.snippet[:chars]
+        data = {"title": self.title, "url": self.url, "site": self.site, "snippet": snippet}
         if self.published:
             data["published"] = self.published
         return data
@@ -91,7 +94,7 @@ class Tavily:
             SearchResult(
                 str(r.get("title", "")),
                 str(r.get("url", "")),
-                str(r.get("content", ""))[:400],
+                str(r.get("content", ""))[:CONTENT_CHARS],
                 str(r["published_date"])[:40] if r.get("published_date") else None,
             )
             for r in data.get("results", [])[:max_results]
@@ -117,7 +120,7 @@ class Brave:
             SearchResult(
                 str(r.get("title", "")),
                 str(r.get("url", "")),
-                str(r.get("description", ""))[:400],
+                str(r.get("description", ""))[:CONTENT_CHARS],
                 str(r["age"])[:40] if r.get("age") else None,
             )
             for r in results[:max_results]

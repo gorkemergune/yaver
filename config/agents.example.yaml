@@ -73,6 +73,7 @@ agents:
       - save_material            # uploaded notes -> course + week, searchable
       - generate_study_sheet     # writes with the smart tier, sources from search_materials
       - get_projects             # its projects (research, school); changes to a project: Yaver
+      - research_summary         # sourced summary: web + uploaded notes, counter-views (Münazara)
     briefing_section: Dersler
     shift_jobs:
       # shared course notes (python -m app.materials.sources add ...): new / changed tabs
@@ -175,6 +176,7 @@ agents:
       - github_commits         # by author and date
       - github_issues          # issues and pull requests
       - web_search
+      - research_summary
       - add_task
       - complete_task
       - add_followup

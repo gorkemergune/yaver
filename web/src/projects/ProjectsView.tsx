@@ -236,6 +236,20 @@ function ProjectDetailView({ id, onBack }: { id: number; onBack: () => void }) {
           <Card title={tr.projects.events}>
             <EventList events={p.events} />
           </Card>
+          {p.research.length > 0 && (
+            <Card title={tr.projects.research}>
+              <ul className="flex flex-col gap-1 text-sm">
+                {p.research.map((r) => (
+                  <li key={r.id} className="flex gap-2">
+                    <span className="w-20 shrink-0 text-xs tabular-nums text-slate-500">{shortDate(localDate(r.created_at))}</span>
+                    <a href={href("research", { id: String(r.id) })} className="text-indigo-700 hover:underline dark:text-[#b3a6ff]">
+                      {r.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           {p.notes && (
             <Card title={tr.projects.notes}>
               <p className="whitespace-pre-line text-sm">{p.notes}</p>

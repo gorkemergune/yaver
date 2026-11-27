@@ -118,6 +118,7 @@ def _load_tool_modules() -> None:
         notes,
         planning,
         projects,
+        research,
         routing,
         schedule,
         screen,

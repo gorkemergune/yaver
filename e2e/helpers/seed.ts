@@ -85,3 +85,14 @@ export function seedProject(name: string, task: string, dueInDays = 3): number {
   `);
   return id;
 }
+
+/** A research summary under a project; returns its id. */
+export function seedResearch(title: string, projectId: number): number {
+  return Number(
+    scalar(`
+      INSERT INTO research_notes (topic, title, content_md, sources, project_id)
+      VALUES ('konu', ${lit(title)}, ${lit("## Kısa özet\nBir iddia [1].\n\n## Karşı görüşler\nBir itiraz [1].\n\n## Kaynaklar\n1. [Kaynak](https://example.com/a) - example.com")},
+        '[{"n": 1}]', ${String(projectId)})
+      RETURNING id;`),
+  );
+}

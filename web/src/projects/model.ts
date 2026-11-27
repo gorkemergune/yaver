@@ -69,6 +69,7 @@ export interface ProjectDetail extends ProjectCard {
   followups: ProjectFollowup[];
   events: ProjectEvent[];
   past_events: ProjectEvent[];
+  research: { id: number; title: string; created_at: string }[];
 }
 
 const DAY_MS = 86_400_000;

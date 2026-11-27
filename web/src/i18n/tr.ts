@@ -61,6 +61,12 @@ export const tr = {
     weekTask: "bu hafta",
     lastActivity: "Son hareket",
     notFound: "Bu proje bulunamadı.",
+    research: "Araştırma özetleri",
+  },
+  research: {
+    notFound: "Bu araştırma özeti bulunamadı.",
+    meta: (day: string, sources: number) => `${day} · ${String(sources)} kaynak`,
+    note: "Her iddianın yanındaki [n], sondaki Kaynaklar listesindeki kaynaktır. Özet yalnız bulunan kaynaklardan yazıldı; önemli bir yerde kullanmadan önce kaynağı aç.",
   },
   reports: {
     title: "Raporlar",

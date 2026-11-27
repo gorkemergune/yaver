@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
-from app.db.models import Event, Followup, Project, Task
+from app.db.models import Event, Followup, Project, ResearchNote, Task
 from app.db.models.enums import OPEN_PROJECT_STATUSES, FollowupStatus, TaskStatus
 from app.db.session import get_session
 from app.services import projects as svc
@@ -111,6 +111,14 @@ async def project_detail(
         )
     ).all()
 
+    research = (
+        await session.scalars(
+            select(ResearchNote)
+            .where(ResearchNote.project_id == project.id)
+            .order_by(ResearchNote.id.desc())
+        )
+    ).all()
+
     def event(e: Event) -> dict[str, Any]:
         local = e.start_at.astimezone(tz)
         return {
@@ -141,4 +149,7 @@ async def project_detail(
         ],
         "events": [event(e) for e in upcoming],
         "past_events": [event(e) for e in past],
+        "research": [
+            {"id": r.id, "title": r.title, "created_at": r.created_at.isoformat()} for r in research
+        ],
     }

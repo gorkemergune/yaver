@@ -23,6 +23,7 @@ from app.db.models.planning import Followup, Memory, Task
 from app.db.models.projects import Project
 from app.db.models.proposals import Proposal
 from app.db.models.push import PushSubscription
+from app.db.models.research import ResearchNote
 from app.db.models.schedule import (
     Attendance,
     AttendanceBaseline,
@@ -73,6 +74,7 @@ __all__ = [
     "Proposal",
     "PushSubscription",
     "RecurringBlock",
+    "ResearchNote",
     "ScreenTimeDay",
     "SourceItem",
     "StudySheet",

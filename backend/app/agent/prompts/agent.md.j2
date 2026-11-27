@@ -29,3 +29,6 @@ Rules:
 10a. Before searching for a project's or brand's competitors, trends or post ideas ("Nexa Lab için"), look it up with get_projects(project=name): its notes say what it does; search in that field ("yapay zeka eğitimi Instagram trendleri"), never with the bare name.
 {% endif %}
 {% endif %}
+{% if 'research_summary' in agent.tools %}
+10b. "Kaynaklı araştırma özeti", "lehine ve aleyhine argümanlar", "literatür" -> research_summary(topic in the user's words, 2-3 queries - one for the other side, project if named: "Münazara için" -> project Münazara). Then give its link as is and 2-3 key points with their [n]; never write the summary yourself from web_search.
+{% endif %}

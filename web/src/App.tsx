@@ -28,6 +28,7 @@ import { budgetTone, money } from "./lib/format";
 import { BoardView } from "./office/BoardView";
 import { OfficeView } from "./office/OfficeView";
 import { ProjectsView } from "./projects/ProjectsView";
+import { ResearchView } from "./projects/ResearchView";
 import { ReportsView } from "./reports/ReportsView";
 import { StatusView } from "./status/StatusView";
 import { SheetView } from "./study/SheetView";
@@ -82,6 +83,7 @@ export function App() {
         {route === "reports" && <ReportsView />}
         {route === "status" && <StatusView />}
         {route === "sheet" && <SheetView />}
+        {route === "research" && <ResearchView />}
       </main>
       <BottomNav route={route} />
     </div>
