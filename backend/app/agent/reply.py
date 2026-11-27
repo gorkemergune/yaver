@@ -80,3 +80,48 @@ def sources_footer(reply: str, sources: list[dict[str, str]]) -> str:
         for s in list(seen.values())[:MAX_SOURCES]
     ]
     return "\n\nKaynaklar:\n" + "\n".join(lines)
+
+
+_CITED_SITE = re.compile(r"\(((?:[\w-]+\.)+[a-z]{2,})\)")
+_KEY = re.compile(r"\b(?:\w*\d\w*|[A-ZÇĞİÖŞÜ][\wçğıöşü]{2,})")
+_COMMON = frozenset({"bu", "bir", "icin", "ile", "olarak", "yeni", "post", "kaynaklar"})
+
+
+def _keys(text: str) -> set[str]:
+    """Names and numbers of a line: what a snippet must contain to back it."""
+    return {normalize(k) for k in _KEY.findall(text)} - _COMMON
+
+
+def fix_citations(reply: str, sources: list[dict[str, str]]) -> tuple[str, int]:
+    """A line that cites a site whose snippets have none of its names / numbers, while
+    another site's do (live: Creator's Xiaomi idea came from an Instagram snippet but was
+    cited as donanimhaber.com): the citation moves to that site. (reply, lines fixed)."""
+    texts: dict[str, str] = {}
+    for source in sources:
+        site = source.get("site", "").lower()
+        if site:
+            texts[site] = (
+                texts.get(site, "")
+                + " "
+                + normalize(f"{source.get('title', '')} {source.get('snippet', '')}")
+            )
+    if len(texts) < 2:
+        return reply, 0
+    fixed = 0
+    lines = reply.split("\n")
+    for i, line in enumerate(lines):
+        cited = [s for s in _CITED_SITE.findall(line) if s.lower() in texts]
+        if len(cited) != 1:
+            continue
+        site = cited[0].lower()
+        keys = {k for k in _keys(_CITED_SITE.sub(" ", line)) if len(k) >= 3}
+        if len(keys) < 2:
+            continue
+        if any(k in texts[site] for k in keys):
+            continue
+        hits = {other: sum(k in text for k in keys) for other, text in texts.items()}
+        best = max(hits, key=lambda other: hits[other])
+        if best != site and hits[best] >= 2:
+            lines[i] = line.replace(f"({cited[0]})", f"({best})")
+            fixed += 1
+    return "\n".join(lines), fixed

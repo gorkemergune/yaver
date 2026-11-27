@@ -269,3 +269,34 @@ async def test_an_answer_without_its_sources_gets_them(
     assert "- Nexa rakipleri haberi 1 (site1.com): https://www.site1.com/a" in reply.reply
     assert events[-1]["type"] == "text"
     assert events[-1]["delta"].startswith("\n\nKaynaklar:")  # streamed too
+
+
+def test_a_fact_cited_with_the_wrong_site_moves_to_the_right_one() -> None:
+    """Live (Creator, Nexa Lab post ideas): the Xiaomi news was in the Instagram snippet,
+    the answer cited donanimhaber.com."""
+    from app.agent.reply import fix_citations
+
+    sources = [
+        {
+            "site": "instagram.com",
+            "title": "Teknolojide Bu Hafta Neler Oldu? | 21 Kasım 2026",
+            "snippet": "Anthropic'ten 93,5 milyar dolarlık rekor halka arz! Xiaomi 18 Pro "
+            "serisi tanıtıldı! Türkiye satış takvimi açıklandı!",
+        },
+        {
+            "site": "donanimhaber.com",
+            "title": "Teknoloji Haberleri 2026",
+            "snippet": "Amazon'da robot süpürgelerde indirimlere ek indirim fırsatı başladı!",
+        },
+    ]
+    reply = (
+        "1. **Anthropic'in 93,5 milyar dolarlık halka arzı** - yorum postu (instagram.com).\n"
+        "5. **Xiaomi 18 Pro serisinin Türkiye satış takvimi** - karşılaştırma (donanimhaber.com).\n"
+        "6. **Robot süpürge indirimleri** - Amazon fırsatları (donanimhaber.com)."
+    )
+    fixed, moved = fix_citations(reply, sources)
+    assert moved == 1
+    assert "karşılaştırma (instagram.com)." in fixed
+    assert "Amazon fırsatları (donanimhaber.com)." in fixed  # right already: kept
+    assert fix_citations(fixed, sources) == (fixed, 0)
+    assert fix_citations(reply, sources[:1]) == (reply, 0)  # one site: nothing to move to

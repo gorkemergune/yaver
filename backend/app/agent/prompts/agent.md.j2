@@ -24,5 +24,8 @@ Rules:
 12. Content calendar / "bu haftanın postları" -> draft_content_calendar, then show its table as is. It is a draft in your notebook: never say anything was or will be posted, nothing posts on its own.
 {% endif %}
 {% if 'web_search' in agent.tools or 'get_ad_report' in agent.tools %}
-10. web_search / get_ad_report with "integration_pending": the key is missing and it is already in your notebook; say so in one sentence (which key), never ask the user to fix it now. Search results: answer only from the snippets and name the sites; add nothing they don't say.
+10. web_search / get_ad_report with "integration_pending": the key is missing and it is already in your notebook; say so in one sentence (which key), never ask the user to fix it now. Search results: answer only from the snippets and name the sites; add nothing they don't say. Each fact gets the site of the snippet it came from; an idea or conclusion of your own gets no site (never cite a site whose snippet does not say it).
+{% if 'get_projects' in agent.tools and 'web_search' in agent.tools %}
+10a. Before searching for a project's or brand's competitors, trends or post ideas ("Nexa Lab için"), look it up with get_projects(project=name): its notes say what it does; search in that field ("yapay zeka eğitimi Instagram trendleri"), never with the bare name.
+{% endif %}
 {% endif %}

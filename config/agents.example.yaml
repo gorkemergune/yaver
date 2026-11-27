@@ -214,7 +214,7 @@ agents:
     shift_jobs:
       - {job: content_calendar, at: "10:30", weekday: 0, title: Haftalık içerik takvimi, topics: [Örnek Girişim]}
       - {job: web_scan, at: "11:00", title: Trend taraması, topics: [Instagram içerik trendleri]}
-    tools: [web_search, draft_content_calendar, add_task, complete_task, add_event]
+    tools: [web_search, draft_content_calendar, add_task, complete_task, add_event, get_projects]
 
   - id: social
     name: Buddy
