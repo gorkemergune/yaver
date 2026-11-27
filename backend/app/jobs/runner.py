@@ -26,7 +26,7 @@ from app.jobs.exam_prep import draft_exam_prep
 from app.jobs.weekly_plan import draft_week
 from app.llm.router import get_router
 from app.office.notebook import record_shift
-from app.office.rituals import day_report, meeting, standup_reports, standup_section
+from app.office.rituals import day_report, meeting, standup_reports
 from app.office.shifts import OverBudgetError, run_shift
 from app.office.state import Office
 from app.services.projects import weekly_review
@@ -194,6 +194,13 @@ async def _build(
         prepared = await draft_exam_prep(session, today, settings.tz, voice)
         return prepared if prepared else (None, None)
     if job_id == "briefing":
+        lines: list[tuple[str, str]] = []
+        if office is not None:  # the office's morning: everyone meets, then the briefing
+            guests = [a.id for a in team.agents]
+            async with meeting(office, host, guests, "Sabah standup'ı"):
+                lines = await standup_reports(
+                    session, team, llm or get_router(), now, settings.tz, config, office
+                )
         text: str | None = await build_briefing(
             session,
             today,
@@ -201,15 +208,10 @@ async def _build(
             voice,
             settings.app_user_name,
             unanswered_checkin=await _checkin_unanswered(session, today - dt.timedelta(days=1)),
+            now=now,
+            alerts=await briefing_alerts(session, now, settings),
+            standup=lines,
         )
-        if office is not None:  # the office's morning: everyone meets, then the briefing
-            guests = [a.id for a in team.agents]
-            async with meeting(office, host, guests, "Sabah standup'ı"):
-                lines = await standup_reports(
-                    session, team, llm or get_router(), now, settings.tz, config, office
-                )
-            if text and lines:
-                text = f"{text}\n\n{standup_section(lines)}"
     elif job_id == "checkin":
         text = await build_checkin(session, today, settings.tz, voice)
     else:
@@ -225,6 +227,11 @@ async def _build(
             for followup in waiting:
                 mark_told(followup, mail.get(followup.id, []))
     return text, None
+
+
+async def briefing_alerts(session: AsyncSession, now: dt.datetime, settings: Settings) -> list[str]:
+    """Red lines at the top of the briefing (the live health watch, app.jobs.health)."""
+    return []
 
 
 async def _checkin_unanswered(session: AsyncSession, day: dt.date) -> bool:

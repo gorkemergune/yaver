@@ -93,10 +93,12 @@ async def test_standup_meets_everyone_and_joins_the_briefing(
     assert message is not None
     assert message.kind == "briefing"
     assert message.content.startswith("Günaydın")
-    standup = message.content.split("**Standup**\n", 1)[1].splitlines()
-    assert standup[0] == "- **Scholar**: MATH 221 sınırda; bugün tekrar planına bakacağım."
-    assert f"- **Coach**: {QUIET}" in standup
-    assert len(standup) == 8  # every employee, Yaver hosts
+    # briefing v2: the standup is part of the briefing's lines, only who has news, at most 3
+    lines = message.content.splitlines()
+    assert "- **Scholar**: MATH 221 sınırda; bugün tekrar planına bakacağım." in lines
+    assert all(QUIET not in line for line in lines)  # Coach had nothing: left out
+    assert sum(line.startswith("- **") and "mesaisini" in line for line in lines) == 2
+    assert len(lines) <= 12
     assert "Defterimdeki son notlar: MATH 221 devamsızlık sınırda" in seen["academic"]
     assert (
         "Bugünkü mesai işlerim: 08:15 Startup deposu kontrolü | 08:30 Sabah rakip taraması"
