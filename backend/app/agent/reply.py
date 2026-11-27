@@ -55,3 +55,28 @@ def dedupe_questions(text: str) -> str:
         if cleaned or not line.strip():
             lines.append(cleaned if line.strip() else line)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+MAX_SOURCES = 5
+
+
+def sources_footer(reply: str, sources: list[dict[str, str]]) -> str:
+    """'Kaynaklar' for an answer built on web search results that names none of them
+    (neither a URL nor a site): the user always sees where a fact came from. Empty when
+    the answer already cites, or there were no results."""
+    if not sources:
+        return ""
+    lowered = reply.lower()
+    for source in sources:
+        if source.get("url", "") in reply or (
+            source.get("site") and source["site"].lower() in lowered
+        ):
+            return ""
+    seen: dict[str, dict[str, str]] = {}
+    for source in sources:
+        seen.setdefault(source["url"], source)
+    lines = [
+        f"- {s.get('title') or s.get('site') or s['url']} ({s.get('site', '')}): {s['url']}"
+        for s in list(seen.values())[:MAX_SOURCES]
+    ]
+    return "\n\nKaynaklar:\n" + "\n".join(lines)

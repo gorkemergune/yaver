@@ -94,6 +94,20 @@ class ShiftContext:
     def today(self) -> dt.date:
         return self.now.astimezone(self.tz).date()
 
+    def metered_search(self, purpose: str) -> websearch.Metered | None:
+        """The provider behind the daily limit (WEB_SEARCH_DAILY_LIMIT), calls recorded."""
+        if self.search is None:
+            return None
+        return websearch.metered(
+            self.session,
+            agent_id=self.employee_id,
+            purpose=purpose,
+            now=self.now,
+            tz=self.settings.tz,
+            settings=self.settings,
+            provider=self.search,
+        )
+
 
 def _day(local: dt.datetime) -> str:
     return f"{local.day} {MONTH_NAMES_TR[local.month - 1]} {WEEKDAY_NAMES_TR[local.weekday()]}"
@@ -109,17 +123,23 @@ async def _upcoming(ctx: ShiftContext) -> list[Event]:
 
 
 async def web_scan(ctx: ShiftContext) -> str | None:
+    """Each topic's top results with their source: 'title (site) <url>'."""
     if ctx.search is None:
         return websearch.PENDING_NOTE
+    search = ctx.metered_search("web_scan")
+    assert search is not None
     lines = []
     for topic in ctx.job.topics:
         try:
-            results = await ctx.search.search(topic, 3)
+            results = await search.search(topic, 3)
+        except websearch.SearchLimitError as exc:
+            lines.append(f"{topic}: {exc}")
+            break
         except websearch.SearchError as exc:
             logger.warning("web_scan %r failed: %s", topic, exc)
             lines.append(f"{topic}: arama başarısız")
             continue
-        found = "; ".join(f"{r.title} ({r.site})" for r in results) or "yeni bir şey yok"
+        found = "; ".join(f"{r.title} ({r.site}) <{r.url}>" for r in results) or "yeni bir şey yok"
         lines.append(f"{topic}: {found}")
     return "Tarama · " + " | ".join(lines) if lines else None
 
@@ -153,7 +173,7 @@ async def content_calendar(ctx: ShiftContext) -> str | None:
         topics=ctx.job.topics,
         now=ctx.now,
         tz=ctx.settings.tz,
-        search=ctx.search,
+        search=ctx.metered_search("content_calendar"),
     )
     return (
         result.text if result is not None else "İçerik takvimi bu hafta çıkarılamadı (model yok)."

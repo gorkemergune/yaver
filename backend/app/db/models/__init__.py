@@ -6,6 +6,7 @@ from app.db.models.audit import ChangeLog, LlmUsage
 from app.db.models.auth import AuthSession, DeviceKey
 from app.db.models.bugs import BugReport
 from app.db.models.conversation import Attachment, Conversation, Message
+from app.db.models.integrations import IntegrationCall
 from app.db.models.jobs import JobRun
 from app.db.models.materials import (
     CourseBook,
@@ -57,6 +58,7 @@ __all__ = [
     "Event",
     "Followup",
     "Holiday",
+    "IntegrationCall",
     "JobRun",
     "LlmUsage",
     "MaterialChunk",

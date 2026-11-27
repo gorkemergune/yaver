@@ -34,17 +34,34 @@ class WebSearchArgs(BaseModel):
     max_results: int = Field(5, ge=1, le=8)
 
 
-@tool("web_search", "Search the web; results with title, url and snippet.", WebSearchArgs)
+CITE = (
+    "answer only from these results and name the source of each fact: the site in "
+    "parentheses, e.g. (webrazzi.com); end with 'Kaynaklar:' and the URLs you used"
+)
+
+
+@tool(
+    "web_search",
+    "Search the web; numbered results with title, site, url, date and snippet. Cite them.",
+    WebSearchArgs,
+)
 async def web_search(args: WebSearchArgs, ctx: ToolContext) -> ToolResult:
-    provider = search.get_web_search()
+    provider = search.metered(
+        ctx.session, agent_id=ctx.agent_id, purpose="tool", now=ctx.now, tz=ctx.tz
+    )
     if provider is None:
         return await _pending(ctx, "web_search", search.PENDING_NOTE)
     try:
         results = await provider.search(args.query, args.max_results)
+    except search.SearchLimitError as exc:
+        return {**(await _pending(ctx, "web_search", str(exc))), "status": "limit_reached"}
     except search.SearchError as exc:
         raise ToolError(str(exc)) from exc
-    found: list[dict[str, Any]] = [r.as_dict() for r in results]
-    return {"query": args.query, "results": found}
+    ctx.sources.extend(r.as_dict() for r in results)
+    found: list[dict[str, Any]] = [{"n": i, **r.as_dict()} for i, r in enumerate(results, 1)]
+    if not found:
+        return {"query": args.query, "results": [], "note": "nothing found; say so"}
+    return {"query": args.query, "results": found, "cite": CITE}
 
 
 NO_REPORTS = (
@@ -132,7 +149,13 @@ async def draft_content_calendar(args: ContentCalendarArgs, ctx: ToolContext) ->
         topics=topics,
         now=ctx.now,
         tz=ctx.tz,
-        search=search.get_web_search(),
+        search=search.metered(
+            ctx.session,
+            agent_id=ctx.agent_id,
+            purpose="content_calendar",
+            now=ctx.now,
+            tz=ctx.tz,
+        ),
     )
     if result is None:
         raise ToolError("the calendar could not be drafted now (no model answered)")

@@ -263,6 +263,7 @@ Ayrıntılar: [yedekleme.md](yedekleme.md).
 | Cevap gecikti / hata | 45 sn hiçbir şey gelmezse hata gösterilir; **Tekrar dene**'ye bas. Groq'un dakikalık sınırı dolduysa Yaver Claude Haiku'ya geçer. |
 | Bir şeyi yanlış kaydetti | Kartta **Geri al**, sonra doğrusunu yaz. |
 | Tarihi yanlış anladı | Tarihi açık yaz: "27 Kasım Cuma". Gün adı tutmazsa Yaver sorar. |
+| Web arama "sınır doldu" | Günlük arama sınırı (`WEB_SEARCH_DAILY_LIMIT`, varsayılan 30, tüm çalışanlar birlikte) doldu; ertesi gün sıfırlanır. Tavily ücretsiz planı ayda 1000 arama. |
 | Bir çalışanda kırmızı nokta | Sohbette cevap bekleyen sorusu var ya da günlük bütçesi doldu (panelde yazar). |
 | Venture / Creator / Mentor "entegrasyon bekliyor" | `GITHUB_TOKEN` + `GITHUB_STARTUP_REPO` (Venture) ya da `TAVILY_API_KEY` / `BRAVE_API_KEY` (web arama) `.env`'de yok. Ekledikten sonra `.\scripts\live.ps1 up -d` (`restart` `.env`'i yeniden okumaz). |
 | Metrics CSV'yi okumadı | Ads Manager'dan **CSV** olarak dışa aktar (Excel değil). Ekran görüntüsü için Claude anahtarı gerekir. |

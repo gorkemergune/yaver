@@ -71,7 +71,9 @@ yaver/
         rituals.py           # standup (brifingin içinde), gün sonu raporu, Pazar toplantısı (meeting bağlamı)
         board.py             # görev panosu: Bekliyor / Çalışıyor / Onay bekliyor / Bitti
         notebook.py          # write_note (çalışan yoksa yazmaz, durum notları günde bir), record_shift (gelen kutusu)
-      integrations/          # web_search.py (Tavily/Brave, anahtar yoksa None), meta_ads.py (iskelet)
+      integrations/          # web_search.py (Tavily Bearer / Brave, anahtar yoksa None; `Metered`: günlük sınır
+                             #   WEB_SEARCH_DAILY_LIMIT, her çağrı `integration_calls`'a; sonuç kaynaklı, cevap
+                             #   kaynak adı vermezse kod "Kaynaklar:" ekler), meta_ads.py (iskelet)
       startup/repo.py        # Venture + startup GitHub deposu (salt okunur): harita, hafta teslimleri, tarihli işler
                              #   -> takvim + takip (marker "[github:<key>]", tek change_set), hatırlatma / takibi kapatma
       content/calendar.py    # Creator: haftalık içerik takvimi TASLAĞI (bağlam kodda: topics, hatıralar, Venture notları,

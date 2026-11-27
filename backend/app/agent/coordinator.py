@@ -32,7 +32,7 @@ from app.agent.pending import (
     reply_note,
     word_set,
 )
-from app.agent.reply import dedupe_questions
+from app.agent.reply import dedupe_questions, sources_footer
 from app.agent.team import Member, Team
 from app.agent.tools import REGISTRY, dump_result, run_tool
 from app.agent.vision import ImageInput, read_images
@@ -776,6 +776,11 @@ class Coordinator:
         reply_text = dedupe_questions(final.reply)
         if reply_text != final.reply:
             logger.info("Dropped a repeated question from the final answer: %r", final.reply)
+        footer = sources_footer(reply_text, ctx.sources)
+        if footer:  # web results used without naming them: the sources in code
+            reply_text += footer
+            if emit is not None:
+                await emit({"type": "text", "agent_id": final.agent_id, "delta": footer})
         still_open = self._still_open(
             ctx, runs, final, reply_text, instructions, waiting if answering else None, model_text
         )

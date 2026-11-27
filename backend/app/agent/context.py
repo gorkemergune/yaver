@@ -38,6 +38,8 @@ class ToolContext:
     notes: list[dict[str, Any]] = field(default_factory=list)
     # Ad reports saved from this message's files (CSV / screenshot): Metrics analyses them.
     ad_reports: list[int] = field(default_factory=list)
+    # Web search results the team saw this turn: the answer must name them (Kaynaklar).
+    sources: list[dict[str, str]] = field(default_factory=list)
 
     @property
     def today(self) -> dt.date:

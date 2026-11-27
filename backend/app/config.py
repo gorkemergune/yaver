@@ -103,6 +103,9 @@ class Settings(BaseSettings):
     web_search_provider: str = "auto"  # auto (the first with a key) | tavily | brave
     tavily_api_key: SecretStr | None = None
     brave_api_key: SecretStr | None = None
+    # searches a local day, all employees together (chat, shift jobs); 0 = none at all.
+    # Tavily's free tier is 1000 a month (~30 a day).
+    web_search_daily_limit: int = 30
     meta_access_token: SecretStr | None = None  # Metrics: Meta Marketing API (skeleton)
     meta_ad_account_id: str | None = None
     # Venture: the startup's GitHub repository, read only ("owner/name"). A fine-grained
