@@ -173,6 +173,24 @@ export function useChat() {
   // Scheduler messages (briefing, check-in) arrive without a request: reload the
   // conversation when the window comes back and once a minute, unless a reply is streaming.
   const lastServerId = useRef(0);
+  const refreshNow = useRef<() => void>(() => undefined);
+  // ... and at once when the office stream says one was written (an exam's review plan
+  // a few seconds after the answer); the minute poll stays as the fallback.
+  useEffect(() => {
+    if (typeof EventSource === "undefined") return;
+    const source = new EventSource("/api/office/stream");
+    source.onmessage = (event: MessageEvent<string>) => {
+      try {
+        const data = JSON.parse(event.data) as { type?: string };
+        if (data.type === "message") refreshNow.current();
+      } catch {
+        // not JSON: ignore
+      }
+    };
+    return () => {
+      source.close();
+    };
+  }, []);
   useEffect(() => {
     if (!loaded || !team.data) return;
     const refresh = async (): Promise<void> => {
@@ -196,6 +214,7 @@ export function useChat() {
     const onVisible = (): void => {
       void refresh();
     };
+    refreshNow.current = onVisible;
     const timer = window.setInterval(onVisible, 60_000);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);

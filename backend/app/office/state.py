@@ -430,6 +430,18 @@ class Office:
             "ts": now.isoformat(),
         }
 
+    def publish_message(self, message_id: int, kind: str) -> None:
+        """A chat message written without a request (briefing, an exam's review plan):
+        open chats reload at once (`message` event)."""
+        self.hub.publish(
+            {
+                "type": "message",
+                "message_id": message_id,
+                "kind": kind,
+                "ts": dt.datetime.now(dt.UTC).isoformat(),
+            }
+        )
+
     def publish_notes(self, notes: Iterable[dict[str, Any]]) -> None:
         """Notebook entries of a committed message."""
         for note in notes:

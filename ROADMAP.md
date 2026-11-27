@@ -163,7 +163,7 @@ Mevcut backend (araçlar, change_set/undo, scheduler, router, bütçe) aynen kal
 ## Backlog (sonra)
 - Yeni çalışanlar O3'te (kariyer, startup, reklam, içerik, sosyal çevre, araştırma); finans gibi diğerleri `agents.yaml`'a ekleyerek
 - Yaver başına farklı ses (TTS) ve masaüstünde farklı logo/renk
-- Gmail read-only entegrasyonu: followup'lar için "dönüş maili geldi mi?" otomatik kontrol
+- ~~Gmail read-only entegrasyonu: followup'lar için "dönüş maili geldi mi?" otomatik kontrol~~ bitti (28 Kasım, `integrations/google/`, kurulum `docs/tr/google-kurulum.md`)
 - Yeditepe ders programı / akademik takvim içe aktarma (PDF/ICS)
 - ICS export → iPhone Takvim'e abonelik
 - Spor takibi detayları (set/tekrar, streak) — Dayframe metrikleri
@@ -174,5 +174,5 @@ Mevcut backend (araçlar, change_set/undo, scheduler, router, bütçe) aynen kal
   - ~~**Y2 / O3 nginx tarafı**~~ `feat/live-deploy` ile `main`'de.
   - **Y1 ek**: `office_events` döngüsünde `request.is_disconnected()` (kopan sekmenin akışı ping'i beklemeden kapanır). Bağlantı sızıntısı düzeldi; bu yalnız temizlik.
   - Giriş için global deneme sınırı (QA önerisi) bilerek yapılmadı: başkası sahibini dışarıda bırakabilir; adres bazlı sınır + güvenilen proxy yeterli sayıldı.
-- Sınav eklenince arka planda gelen tekrar planı sohbete en geç 1 dk'da düşer (istemci dakikada bir yeniler): SSE ile anında göstermek.
+- ~~Sınav eklenince arka planda gelen tekrar planı sohbete en geç 1 dk'da düşer~~ bitti (28 Kasım): iş mesajı ofis akışında `message` olayı, açık sohbet hemen yeniler (dakikalık yoklama yedek).
 - ~~Canlı yönlendirme setinde staj takibi Chrono'ya gidiyordu~~ bitti (`7b50887`): kariyer takipleri Mentor'un (`followups.owner_id`), set 18/18.

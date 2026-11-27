@@ -7,6 +7,8 @@ GET /api/office/stream sends, in order:
          "needs_user", "needs_user_reason", "since", "ts"}       on every change
   data: {"type": "note", "employee_id", "note": {id, content, created_at}, "ts"}
   data: {"type": "hours", "open_at", "close_at", "off_hours", "ts"}  the office opened / closed
+  data: {"type": "message", "message_id", "kind", "ts"}  a chat message nobody asked for
+                                   (briefing, exam review plan): the chat reloads at once
   data: {"type": "ping", "ts"}     every 15 s: keeps proxies from closing the stream and lets
                                    the browser notice a dead one (comments never reach
                                    EventSource; a proxy may keep a stream open after the API died)

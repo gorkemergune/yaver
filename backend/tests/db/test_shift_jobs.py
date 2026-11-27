@@ -307,3 +307,31 @@ async def test_shift_job_over_budget_waits(session: AsyncSession, office: Office
 
 async def test_unknown_shift_job_is_skipped(session: AsyncSession, office: Office) -> None:
     assert await run("shift:nobody:web_scan", office, session) is None
+
+
+async def test_a_job_message_is_announced_to_open_chats(
+    session: AsyncSession, office: Office
+) -> None:
+    """Backlog: the review plan / briefing reached the chat only at its minute poll."""
+    from app.jobs.runner import run_job
+    from tests.agent_fakes import example_team
+
+    ctx = context(session, agent_id="agenda")
+    await tool(ctx, "add_followup", title="Hackathon sonucu")
+    await session.commit()
+    async with office.hub.subscribe() as queue:
+        message_id = await run_job(
+            "followups",
+            now=NOW,
+            settings=SETTINGS,
+            sessionmaker=async_sessionmaker(session.bind, expire_on_commit=False),
+            team=example_team(),
+            office=office,
+        )
+        events = []
+        while not queue.empty():
+            events.append(queue.get_nowait())
+    assert message_id is not None
+    assert {"type": "message", "message_id": message_id, "kind": "followups"} in [
+        {k: e.get(k) for k in ("type", "message_id", "kind")} for e in events
+    ]

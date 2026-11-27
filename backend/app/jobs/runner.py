@@ -138,6 +138,8 @@ async def run_job(
             await session.rollback()
             return None
         if text and message_id:
+            if office is not None:  # an open chat shows it now, not at its next poll
+                office.publish_message(message_id, job_id)
             await _notify(session, settings, job_id, text, now)
     logger.info("Job %s for %s: %s", job_id, today, "sent" if message_id else "nothing to say")
     return message_id
