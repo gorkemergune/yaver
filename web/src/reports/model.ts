@@ -35,7 +35,16 @@ export interface ProblemRow {
   in_words?: boolean;
 }
 
+/** One check of the nightly health watch (app.jobs.health); empty when it has not run lately. */
+export interface HealthCheck {
+  check: string;
+  ok: boolean;
+  detail: string;
+  run_at: string;
+}
+
 export interface OfficeReport {
+  health?: HealthCheck[];
   period: "day" | "week";
   from: string;
   to: string;

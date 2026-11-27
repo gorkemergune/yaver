@@ -87,7 +87,10 @@ yaver/
       ads/                   # reklam raporu dosyaları: parse.py (Meta CSV, kodda), intake.py (CSV/ekran
                              #   görüntüsü -> rapor), report.py (kayıt, önceki dönemle karşılaştırma, analiz)
         labels.py            # araç adı -> "Takvime bakıyor" gibi görev metni
-      jobs/                  # scheduler işleri
+      jobs/                  # scheduler işleri; health.py: gece sağlık bekçisi (HEALTH_CHECK_TIME): yedek gerekiyorsa alır,
+                             #   BACKUP_COPY_DIR'e kopyalar (OneDrive, docs/tr/yedek-kopya.md), son yedek < BACKUP_ALERT_HOURS,
+                             #   disk, son 24 saatin başarısız istek oranı, haftada bir yedeği geçici DB'ye açma denemesi;
+                             #   `health_checks`, sorun = brifingde kırmızı satır + Raporlar "Sağlık" kartı
       rag/                   # ingest, chunk, embed, retrieve
       materials/             # ders materyalleri toplu (docs/tr/materyaller.md): ingest.py (klasör -> dersler,
                              #   haftalık plan, içindekiler -> hafta), bundle.py (dev -> canlı paketi, tek change_set),

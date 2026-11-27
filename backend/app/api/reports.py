@@ -155,7 +155,11 @@ async def reports(
         select(func.count()).select_from(BugReport).where(BugReport.status == "open")
     )
     order = [team.coordinator.id, *(a.id for a in team.agents)]
+    from app.jobs.health import as_dict, latest  # the nightly health watch (live)
+
+    health = [as_dict(c) for c in await latest(session, dt.datetime.now(dt.UTC))]
     return {
+        "health": health,
         "period": period,
         "from": first.isoformat(),
         "to": last.isoformat(),

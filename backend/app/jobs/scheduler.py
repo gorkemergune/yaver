@@ -20,7 +20,7 @@ from sqlalchemy import make_url
 from app.agent.team import TeamConfig, load_team_config
 from app.config import Settings, get_settings
 from app.core.localtime import local_datetime
-from app.jobs import meeting_prep
+from app.jobs import health, meeting_prep
 from app.jobs.runner import JOB_IDS, JobId, parse_hhmm, run_job
 from app.office.shift_jobs import is_shift, run_shift_job, shift_plans
 from app.office.state import get_office
@@ -64,6 +64,7 @@ def _core_plans(settings: Settings) -> list[Plan]:
         Plan("followups", parse_hhmm(settings.followup_time), dt.timedelta(hours=8)),
         Plan("exam_prep", parse_hhmm(settings.exam_prep_time), dt.timedelta(hours=4)),
         Plan("day_report", day_report, min(dt.timedelta(hours=3), day_report_window)),
+        Plan(health.JOB_ID, parse_hhmm(settings.health_check_time), dt.timedelta(hours=5)),
     ]
 
 
@@ -76,6 +77,8 @@ async def run_scheduled(job_id: str) -> None:
             await meeting_prep.run_meeting_prep()
         elif job_id == GOOGLE_SYNC:
             await run_google_sync()
+        elif job_id == health.JOB_ID:
+            await health.run_health()
         elif job_id in JOB_IDS:
             known: JobId = job_id  # narrowed by the `in JOB_IDS` check
             await run_job(known, office=get_office())

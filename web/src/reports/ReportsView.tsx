@@ -6,7 +6,7 @@ import type { Member } from "../api/types";
 import { tr } from "../i18n/tr";
 import { useHashParam } from "../lib/route";
 import { Card } from "../status/Card";
-import { shiftDate, type OfficeReport } from "./model";
+import { shiftDate, type HealthCheck, type OfficeReport } from "./model";
 
 function useReport(period: "day" | "week", date: string | null) {
   return useQuery({
@@ -110,6 +110,7 @@ export function ReportsView() {
       )}
       {data && (
         <>
+          <HealthCard checks={data.health ?? []} />
           <Card title={tr.reports.employees}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
@@ -266,5 +267,32 @@ export function ReportsView() {
         </>
       )}
     </div>
+  );
+}
+
+/** The live stack's nightly health watch: red when a check failed. */
+function HealthCard({ checks }: { checks: HealthCheck[] }) {
+  const bad = checks.filter((c) => !c.ok);
+  return (
+    <section
+      aria-label={tr.reports.health.title}
+      className={`yv-glass rounded-3xl p-4 ${bad.length ? "border-2 border-rose-500/60" : ""}`}
+    >
+      <h2 className="font-grotesk mb-2 text-lg font-semibold tracking-tight">
+        {bad.length ? `🔴 ${tr.reports.health.problems(bad.length)}` : tr.reports.health.title}
+      </h2>
+      {checks.length === 0 ? (
+        <p className="text-sm text-slate-500">{tr.reports.health.none}</p>
+      ) : (
+        <ul className="flex flex-col gap-1 text-sm">
+          {checks.map((c) => (
+            <li key={c.check} className={c.ok ? "" : "font-medium text-rose-700 dark:text-rose-300"}>
+              {c.ok ? "✓" : "✗"} {tr.reports.health.names[c.check] ?? c.check}: {c.detail}
+            </li>
+          ))}
+          <li className="text-xs text-slate-500">{tr.reports.health.at(time(checks[0]?.run_at ?? ""))}</li>
+        </ul>
+      )}
+    </section>
   );
 }

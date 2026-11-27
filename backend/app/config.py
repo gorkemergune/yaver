@@ -53,6 +53,15 @@ class Settings(BaseSettings):
     backup_keep: int = 14  # newest N kept
     backup_max_age_hours: float = 24  # on startup: back up when the newest is older
     backup_on_startup: bool = True
+    # a second copy of each backup (e.g. a OneDrive folder; docs/tr/yedek-kopya.md)
+    backup_copy_dir: Path | None = None
+
+    # --- Health watch (nightly, app.jobs.health): red lines in the briefing / Raporlar ---
+    health_check_time: str = "04:30"
+    health_restore_weekday: int = 6  # the restore test (0 = Monday, 6 = Sunday)
+    backup_alert_hours: float = 26  # the newest backup older than this: a problem
+    health_disk_min_gb: float = 5
+    health_failure_rate: float = 0.2  # failed requests in a day (of at least 5)
 
     # --- Course materials (Phase 3): local embeddings, downloaded once (~220 MB) ---
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -225,6 +234,7 @@ class Settings(BaseSettings):
         "weekly_plan_time",
         "exam_prep_time",
         "day_report_time",
+        "health_check_time",
     )
     @classmethod
     def _hhmm(cls, value: str) -> str:

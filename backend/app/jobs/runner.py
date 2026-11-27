@@ -231,7 +231,9 @@ async def _build(
 
 async def briefing_alerts(session: AsyncSession, now: dt.datetime, settings: Settings) -> list[str]:
     """Red lines at the top of the briefing (the live health watch, app.jobs.health)."""
-    return []
+    from app.jobs.health import problems
+
+    return await problems(session, now)
 
 
 async def _checkin_unanswered(session: AsyncSession, day: dt.date) -> bool:

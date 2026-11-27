@@ -47,6 +47,8 @@ services:
       CONFIG_DIR: /config
       UPLOAD_DIR: /uploads
       BACKUP_DIR: /backups        # host side: BACKUP_DIR in .env (default ./backups)
+      # a second copy of each backup (OneDrive...): only when BACKUP_COPY_DIR is set in .env
+      BACKUP_COPY_DIR: ${BACKUP_COPY_DIR:+/backup-copy}
       MODEL_CACHE_DIR: /models
       # from .env (or the shell) like everything else; listed so a test copy can turn them off
       SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
@@ -56,6 +58,7 @@ services:
       - ./examples:/examples:ro
       - ./uploads:/uploads        # images, PDFs, CSVs sent in the chat (gitignored)
       - ${BACKUP_DIR:-./backups}:/backups
+      - ${BACKUP_COPY_DIR:-./backups/copy}:/backup-copy
       - models:/models
     depends_on:
       db:

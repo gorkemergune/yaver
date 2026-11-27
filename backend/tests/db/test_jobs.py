@@ -232,7 +232,7 @@ def test_due_now_windows() -> None:
     # 08:00 briefing, 21:00 check-in, 12:00 follow-ups, 21:15 day report
     settings = Settings(_env_file=None, briefing_time="08:00")
 
-    assert due_now(settings, at(23, 7, 59)) == []
+    assert due_now(settings, at(23, 7, 59)) == ["health"]  # 04:30, a 5-hour window
     assert due_now(settings, at(23, 10)) == ["briefing"]  # computer turned on at 10:00
     assert due_now(settings, at(23, 15)) == ["briefing", "followups"]
     assert due_now(settings, at(23, 17)) == ["followups"]  # briefing window (8 h) is over
@@ -244,6 +244,7 @@ async def test_scheduler_keeps_its_jobs_in_postgres(settings: Settings) -> None:
     try:
         jobs = {job.id: job for job in scheduler.get_jobs()}
         core = {"briefing", "checkin", "followups", "weekly_plan", "exam_prep", "day_report"}
+        core.add("health")  # the nightly health watch
         # plus every employee's shift jobs from agents.yaml (app.office.shift_jobs)
         shifts = {p.key for p in shift_plans(load_team_config())}
         # + Venture's meeting preparation, every few minutes (an hour before a meeting)

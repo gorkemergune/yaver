@@ -92,6 +92,19 @@ export const tr = {
     bugs: (n: number) => `Açık hata raporları (${String(n)})`,
     noBugs: "Açık hata raporu yok. Bir cevabın altındaki 👎 Hatalı ile eklenir.",
     exportHint: "Hepsini tek dosya olarak: scripts/export-bugs.ps1 → docs/bugs/ (PowerShell, repo klasöründe)",
+    health: {
+      title: "Sağlık",
+      problems: (n: number) => `Sağlık: ${String(n)} sorun`,
+      none: "Gece sağlık kontrolü son 36 saatte çalışmadı (yalnız canlıda, her gece).",
+      at: (when: string) => `Son kontrol: ${when}`,
+      names: {
+        backup_age: "Son yedek",
+        backup_copy: "Yedek kopyası",
+        disk: "Disk",
+        failures: "Başarısız istekler",
+        restore: "Yedekten açma denemesi",
+      } as Record<string, string>,
+    },
   },
   board: {
     title: "Görev panosu",
