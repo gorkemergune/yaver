@@ -1,146 +1,289 @@
-# Rapor — 22 Kasım 2026 (Venture/GitHub + ek kuyruk)
+# Rapor — 28 Kasım 2026 (Projeler, web arama, Google + gece kuyruğu)
 
-Her şey `main`'de (son commit `0bb28a9`). Push yok, deploy yok. Yalnız `yaver-dev` ve geçici `yaver-e2e` kullanıldı; `yaver-live`'a ve gerçek DB'ye dokunulmadı. `.env`'e de dokunmadım (okuyamıyorum da). Önceki rapor: `git show bd40f80:REPORT.md`.
+Her şey `main`'de (son commit `4c34612`). Push yok, deploy yok.
 
-Her maddeden sonra yapılan kontroller (hepsi yeşil):
-- pytest: smoke dahil, son durumda **1204** test
-- her modül tek başına import: **152/152**
-- LLM'siz e2e: **22/22**
-- web `npm run check`: 68 test; masaüstü `npm run check` + `cargo check`
-- dev `/api/health/ready`: 200
+- Yalnız `yaver-dev` ve geçici `yaver-e2e` kullanıldı.
+- `yaver-live`'a ve gerçek DB'ye dokunulmadı.
+- `.env`'i okumadım. Dev api'yi yeniden oluşturdum, Tavily anahtarı dev'e öyle geçti.
+- `scripts/seed-projects.ps1` ve `scripts/google-login.ps1` canlıda **çalıştırılmadı**; yalnız `-Project yaver-dev` ile denendi.
+- Önceki rapor: `git show 0b9df9d:REPORT.md`.
 
-Her madde ayrı dal; bitince `main`'e merge.
+Her maddeden sonra çalıştırılan kontroller (son durumda hepsi yeşil):
+
+| Kontrol | Son durum |
+|---|---|
+| pytest | **1284** test |
+| smoke + her modül tek başına import | **180** |
+| LLM'siz e2e | **26/26** (22'ydi; +projeler, araştırma, sağlık, sohbet bildirimi) |
+| web `npm run check` | 72 test |
+| dev `/api/health/ready` | 200 |
+
+Her madde ayrı dalda yapıldı, bitince `main`'e fast-forward ile alındı.
 
 ## Özet
 
-| # | İş | Commit | Doğrulama |
+| # | İş | Durum | Commit |
 |---|---|---|---|
-| A1 | Yerel config overlay (`agents.yaml` / `providers.yaml` example'ın üstüne biner) | `e00621a` | overlay testleri; senin gerçek yerel dosyalarınla denendi |
-| A2 | Venture'ın salt okunur GitHub araçları (6 araç) | `e090fa7` | sahte GitHub ile testler |
-| A4 | Eksik ayar adıyla söyleniyor | `b735493` | testler; dev'de gerçek `.env` ile |
-| A3 | Startup istekleri Venture'a, handoff'ta pes yok | `48401af`, `1e43fdc` | yönlendirme testleri |
-| A5 | Canlı regresyon (canlıdaki cümle + 5 benzeri) | `8409341` | son durumda **12/12** |
-| 1 | Gerçek repo kontrolü | `b75ca9c` | dev, gerçek token, salt okunur |
-| 2 | 👎 Hatalı → bug_reports, `export-bugs.ps1` | `8f85a34` | API testleri, dev'de dışa aktarma, salt okunur kanıtı |
-| 3 | Raporlar sekmesi | `5bcc91d` | API testi, masaüstü ve telefon ekran görüntüsü |
-| 4 | Pes etmeme denetimi + 60 cümle | `37871b9` | 2 tur **59/60 + 60/60 (%99)** |
-| 5 | Bu akşamki NEXA toplantısı | `0bb28a9` | testler + dev'de gerçek model |
+| 1 | Projeler: tablo, araçlar, Projeler sekmesi, Pazar gözden geçirmesi, seed betiği | ✅ | `f424ba0` |
+| 2 | Web arama: Tavily, günlük sınır, kaynaklı cevap | ✅ | `080dc96` |
+| 3 | Google: Gmail salt okuma + Takvim iki yönlü, tek seferlik giriş | ⚠️ kod + sahte Google testleri tamam; gerçek Google'la denenmedi (senin kurulumun gerekli) | `d903220` |
+| E1 | Web arama gerçek deneme (Venture + Creator) | ✅ 2 hata bulundu, düzeltildi | `0910d1f` |
+| E2 | Araştırma özeti (Scholar / Venture, projeye bağlı) | ✅ | `e2f11ea` |
+| E3 | Sabah brifingi v2 + check-in'de "yarın için hazırlık" | ✅ | `ff9d647` |
+| E4 | Canlı sağlık bekçisi (gece) | ✅ dev'de gerçek yedek + geri yükleme denendi | `27a95b9` |
+| E5a | Backlog: spor kaydı `log_workout` | ✅ | `68f93d7` |
+| E5b | Backlog: arka plan mesajı sohbete anında | ✅ | `4c34612` |
 
-**LLM harcaması:**
-- Ek kuyruk: ≈ **$0.22** (bütçe $1.5). Kalemler: 60 cümle × 2 tur, iki kez ($0.086 + $0.089); 19 yeni cümlenin ilk turu ($0.018); dev denemeleri (<$0.01); startup seti ($0.013).
-- Venture/GitHub düzeltmesi: ≈ $0.06.
+**Harcama (bütçe: $2 LLM, 60 Tavily):**
+- LLM ≈ **$0.05**
+  - dev'de $0.047: bunun $0.0325'i tek Sonnet araştırma özeti, kalanı Groq/Haiku sohbet
+  - test DB'sindeki canlı proje testi ≈ $0.005 (test DB her koşuda sıfırlandığı için kesin sayı yok)
+- Tavily: **12 çağrı**
+  - 9'u web arama denemesi
+  - 3'ü araştırma özeti
+  - testler gerçek API'ye hiç gitmez: `tests/conftest.py` anahtarları her testte siler
 
-## Venture: neden bozuktu, ne oldu
+## 1. Projeler
 
-Canlıdaki cümle ("bu akşamki NEXA toplantısında üyeler week3'te …") üç ayrı nedenle düştü:
-1. Yerel `config/agents.yaml` eskiydi ve araç listeleri ondan okunuyordu. Venture'da GitHub aracı, Scholar'da `get_exam_scope` yoktu.
-   - Artık araçlar, mesai işleri ve model hep example'dan geliyor.
-   - Yerel dosya yalnız isim, renk, kişilik, alan, masa, mesai saati gibi görünen alanları değiştirir.
-   - Farklar açılışta WARNING olarak loglanıyor. Senin dosyanda: academic/startup `tools ignored`; `material_map`/`source_notes` example'dan.
-2. "taslak" kelimesi isteği Creator'a gönderdi. Creator "alanım değil" dedi ama `handoff` aracını çağırmadı; Yaver de pes etti.
-   - Artık repo/weekN geçen bir parça Venture'ın.
-   - Sözle "alanım değil" de handoff sayılıyor.
-   - Venture bir repo isteğini geri verirse bir kez daha ona gidiyor.
-3. `.env`'de `GITHUB_STARTUP_REPO` hâlâ yer tutucu (`gorkemergune/<startup>`). Artık bu, arayüzde uyarı bandı olarak ve Venture'ın cevabında adıyla söyleniyor.
+- **Veri:** `projects` tablosu: ad, alan, sahip çalışan, durum, sonraki teslim (tarih + ne), bağlantılar, notlar.
+  - Alan: startup / iş-staj / araştırma / etkinlik / okul / kişisel / diğer.
+  - Durum: aktif / beklemede / bitti / bırakıldı.
+  - `tasks`, `followups`, `events` tablolarına `project_id` eklendi.
+- **Sohbet:**
+  - Yeni niyet `project` koordinatörün. Yaver şu araçları kullanır: `add_project`, `update_project`, `close_project`, `get_projects`, `link_to_project`.
+  - `add_task` / `add_event` / `add_followup` bir `project` adı alır: "Nexa Lab için perşembe pitch deck görevi" görevi projeye bağlar.
+  - Uzmanlar (Venture, Mentor, Scholar, Chrono, Creator) yalnız `get_projects` ile okur.
+  - Her yazma `change_log`'a gider; "Geri al" çalışır.
+- **Projeler sekmesi:** her proje bir kart.
+  - Kartta: sahibin rengi, alan, yaklaşan teslim ("3 gün sonra", yakınsa kırmızı/turuncu), açık görev ve takip sayısı, "7 gündür hareket yok".
+  - Karta tıklayınca ayrıntı açılır: bağlantılar, açık ve biten görevler, takipler, etkinlikler, notlar, araştırma özetleri.
+  - Telefonda alt menü 7 sütun oldu.
+- **Pazar toplantısı** (haftalık plan mesajı): kodda, LLM'siz bir "Projeler" bölümü.
+  - 14 gün içindeki teslimler.
+  - 7 gündür hareketsiz aktif projeler.
+  - Bu projelerin sahipleri toplantıya katılır (ofiste görünür).
+- **Canlı model denemesi** (test DB, 4 mesaj, hepsi doğru):
+  - "Yeni proje: Medipol MRgFUS…, sahibi Mentor" → `add_project`
+  - "Nexa Lab için perşembe pitch deck görevi" → Chrono görevi projeye bağladı
+  - "projelerim neler" → liste
+  - "Medipol projesini kapat" → kapatıldı
+- **`scripts/seed-projects.ps1`:**
+  - Sırası: önce deneme (`--dry-run`), sonra canlı DB yedeği (`backups\preseed\`), sonra ekleme.
+  - Idempotent: aynı adda proje varsa eklenmez, yalnız boş alanları doldurulur (senin sonradan değiştirdiğin bir şeyin üstüne yazılmaz).
+  - Dev'de iki kez çalıştırıldı; ikinci koşu "zaten var, değişiklik yok" dedi.
+- karar: **senin proje listen repoda değil.** `data/projects.seed.yaml` dosyasında duruyor (gitignore'da, CLAUDE.md ilke 6). Betik bu dosyayı okur. Repodaki örnek uydurma verili: `examples/projects.example.yaml`.
+  - Nexa Lab'in bağlantısı `.env`'deki `GITHUB_STARTUP_REPO`'dan gelir. Ayarsızsa betik "eklenmedi" der; ayarlayıp tekrar çalıştırınca bağlantı eklenir.
+  - Münazara'nın teslimi "betiğin çalıştığı günden 21 gün sonra" olarak yazılır.
+  - Sahipler: Nexa Lab → Venture; Iceberg ve Medipol → Mentor; TÜBİTAK ve Münazara → Scholar; YTÜ Hackathon → Chrono; Yaver → Yaver.
+- karar: yeni projenin sahibi verilmezse alana göre seçilir (startup → Venture, iş → Mentor, araştırma/okul → Scholar, etkinlik → Chrono, kişisel → Yaver). Bir uzman kendi sohbetinde proje açarsa sahibi o olur.
+- karar: prompt boyutu ölçüldü. Yaver'in prompt'u +1033 token (5 araç). Uzmanlarınki yalnız `get_projects` olduğu için +~200. İlk taslakta uzmanlara `update_project` da veriyordum; Groq kotası için çıkardım.
 
-## 1. Gerçek repo kontrolü ve Venture'ın taslağı
+## 2. Web arama
 
-- **Senin cümlen** (dev, gerçek model, `.env` olduğu gibi):
-  > Venture: week3 özetini çekemedi, çünkü GitHub deposu ayarı hatalı. `GITHUB_STARTUP_REPO` değeri "gorkemergune/<startup>" olarak girilmiş, oysa "owner/name" biçiminde (ör. acme/startup) olmalı. Bu ayarı düzeltince toplantı taslağını hemen hazırlayabileceğini söyledi.
-- **`github/gorkemergune/startup` ile:**
-  > Venture: Week3 taslağını hazırlayamadı. "gorkemergune/startup" deposuna GitHub erişemiyor; depo adı yanlış olabilir ya da GITHUB_TOKEN bu depoya yetkili değil.
-- **Token'ın gördüğü 55 depoda üye bazlı weekN yok.** Bu yüzden gerçek NEXA deposuyla taslak çıkaramadım.
-  - Nexa ile ilgili olanlar: `nexa-lab-ai/nexa-bench` ve `nexa-tr/website`; ikisinde de week klasörü yok.
-  - weekN yalnız ders depolarında var (`cpp-foundations/doc/week01-12`).
-  - Sonuç: depo ya başka bir adda, ya da fine-grained token'ın kapsamı dışında.
-- **Gerçek bir depoda yapıyı anlama düzeltmeleri** (`cpp-foundations` week03 üzerinde denendi):
-  - Hepsi tek kişinin dosyasıysa "bunlar üye değil, parça" deniyor; üye uydurulmuyor.
-  - README'si olmayan klasörde PDF'in ilk sayfası okunuyor.
-  - Üye klasörü adı commit yazarıyla eşleşiyor (ali → ali-dev, deniz → "Deniz Kaya").
-  - Yalnız `.gitkeep` olan klasör "boş" sayılıyor.
-  - Geçen hafta teslim edip bu hafta klasörü olmayan ayrıca yazılıyor.
-- **Karşılaştırma için sahte repoda çıkan taslak** (week1-3, 4 üye, canlı setteki ilk cümle):
-  > Venture week3 taslağını hazırladı. İşte bu akşamki NEXA toplantısı için taslak:
-  > **Week 3 – MVP Prototipleri Sunum Taslağı**
-  > - **Ali Demir (ali-dev):** `ali/` klasöründe FastAPI ile `/recommend` endpoint'i yazmış. Öğrencinin ilgi alanlarına göre 5 etkinlik öneriyor, veri olarak 120 kulüp etkinliği kullanılmış. (Son commit: 21 Kasım, "recommend endpoint")
-  > - **Deniz Kaya (dnz42):** `deniz/` klasöründe anket verisiyle kullanıcı segmentasyonu denemiş; 4 segment çıkmış: sosyal, akademik, spor, sanat.
-  > - **Zeynep Yıldız (zeynepy):** HTML + Tailwind ile landing page ve bekleme listesi formu; formda 37 kişi kayıt olmuş.
-  > - **Mert Can (mertc):** rakip analizi; Eventbrite, kulüp Instagram sayfaları ve okul portalı. Farkı kişiye özel öneri.
-- karar: Gerçek depo okunamadığı için canlıda bu akşam alacağın cevap yukarıdaki "ayar hatalı" cevabı olur. Düzeltmesi aşağıda, "Deploy sonrası" bölümünde.
+- **Tavily:** anahtar artık `Authorization: Bearer` başlığında gidiyor, istek gövdesinde değil.
+  - `search_depth: basic`: arama başına 1 kredi.
+  - Yayın tarihi alınıyor.
+  - Hatalar adıyla söyleniyor: anahtar reddedildi (401/403), sağlayıcı sınırı (429/432/433).
+- **Günlük sınır:** `WEB_SEARCH_DAILY_LIMIT` (`.env`, varsayılan 30, 0 = kapalı).
+  - Sohbet, sabah taraması (`web_scan`), içerik takvimi ve araştırma özeti hepsi birlikte sayılır.
+  - Her çağrı `integration_calls` tablosuna yazılır: kim, neden, sonuç (ok / hata / sınır).
+  - Sınır dolunca çalışan bunu defterine günde bir kez yazar.
+- **Kaynak:**
+  - Sonuçlar numaralı geliyor: site, URL, tarih.
+  - Cevap hiçbir kaynağı anmıyorsa kod sona "Kaynaklar:" ekler.
+  - Bir iddia yanlış siteye atfedilmişse kod o atfı doğru siteye taşır (aşağıdaki E1).
+- Anahtar yokken davranış aynı: "entegrasyon bekliyor".
 
-## 2. Hata bildirimi (👎 Hatalı)
+## 3. Google (Gmail salt okuma + Takvim)
 
-- Web sohbetinde, ofis panelinin doğrudan sohbetinde ve masaüstü mini sohbette her cevabın altında: 👎 Hatalı → kısa not → Kaydet → "Kaydedildi (hata #N)".
-- `bug_reports` tablosu şunları tutuyor:
-  - mesaj, cevap, cevaplayan çalışan
-  - araçlar (hataları, handoff alanı/nedeni) ve yönlendirme
-  - o cevabın log satırları, not, kaynak (web/desktop), durum
-- `scripts\export-bugs.ps1`: canlıdaki açık raporları tek dosyaya yazar: `docs\bugs\bugs-<zaman>.md`. Seçenekler: `-All`, `-Since 2026-11-20`, `-Project`.
-  - Salt okunur oturumda çalışıyor. Dev'de denedim; bir silme denemesi "read-only transaction" hatasıyla reddedildi.
-- karar: CLAUDE.md'deki "UI'de tek buton Geri al" kuralına ikinci istisna (👎). Kullanıcı verisi değil, change_log'a girmez.
-- karar: araç izi her cevabın `messages.meta` alanında: yönlendirme, araçlar, hatalar, handoff'lar, maliyet. Model bunu görmez.
-- karar: log özeti bellekteki son 400 satırdan; API yeniden başlayınca boşalır.
-- karar: `docs/bugs/` gitignore'da (sohbet içeriği).
-- karar: kaydedilmemiş (akışı kopmuş) bir cevap da raporlanabiliyor; istemci ekrandakini gönderiyor.
+- **Giriş:**
+  - OAuth masaüstü istemcisi + PKCE.
+  - `scripts/google-login.ps1` tarayıcıda Google'ın onay sayfasını açar.
+  - Google tarayıcıyı `GET /api/google/callback`'e geri yollar. Bu adres oturumsuzdur; tek kullanımlık `state` ile korunur.
+  - Token gerçek DB'de (`oauth_tokens`) **şifreli** durur: Fernet, anahtar `GOOGLE_TOKEN_KEY`. Veritabanı tek başına hesabı vermez.
+  - Token süresi dolunca kendiliğinden yenilenir. Yenileme reddedilirse (izin geri alındı / Test modunda 7 gün doldu) "yeniden giriş yap" der.
+- **Gmail:**
+  - Takiplere "kimden yanıt bekleniyor" alanı (`contact`) eklendi: adres, alan adı ya da şirket adı.
+  - Her gün 12:00'deki takip mesajında yanıt gelen takip için bir satır: "📬 yanıt geldi: gönderen, tarih, konu - 160 karakterlik özet". Aynı mail ikinci kez söylenmez.
+  - Mentor'un sabah defterinde de görünür.
+  - Mentor ve Chrono'ya `check_mail` aracı eklendi ("Iceberg'ten mail geldi mi?").
+  - Yalnız `format=metadata` istenir; mailin gövdesi hiç çekilmez. Testte gövdenin istenmediği ölçülüyor.
+  - karar: mail log'a girmesin diye Google URL'leri httpx log'undan filtreleniyor. Gmail arama URL'si kişinin adresini içeriyordu ve INFO seviyesinde log'a düşüyordu; testte yakaladım. Callback'in `code`/`state` parametreleri de erişim log'unda maskeleniyor.
+- **Takvim:**
+  - Yaver'in `events` tablosu ile Google Takvim (`primary`) arasında iki yönlü eşitleme. Pencere: 7 gün geri, 60 gün ileri.
+  - 10 dakikada bir çalışır. Sohbette bir etkinlik değişince de hemen tetiklenir.
+  - Bir taraf değiştiyse öbürüne kopyalanır; silme de dahil.
+  - İki taraf da değiştiyse **etkinliği oluşturan taraf kazanır**.
+  - Haftalık ders programı Google'a gitmez.
+- **Testler:** sahte Google API'siyle (`tests/google_fake.py`) şunlar deneniyor:
+  - giriş, şifreli saklama, yenileme ve reddedilen yenileme
+  - mail meta verisi, yanıtın bir kez söylenmesi, hiçbir mail bilgisinin log'a düşmemesi
+  - takvimde iki yönlü ekleme / değiştirme / silme, iki taraflı çakışma
+- ⚠️ **Gerçek Google ile denenmedi.** Benim Google projem ve hesabım yok.
+  - En büyük risk: Google'ın `http://127.0.0.1:8080/api/google/callback` dönüş adresini kabul etmesi.
+  - Masaüstü istemcisinde loopback adresine izin var, yolu da kabul etmesi beklenir. `redirect_uri_mismatch` çıkarsa ilk bakılacak yer burası: `docs/tr/google-kurulum.md` → Sorunlar.
+- Kurulum rehberi: `docs/tr/google-kurulum.md`. İçinde: proje, iki API, OAuth izin ekranı, test kullanıcısı olarak senin hesabın, Masaüstü istemcisi, `.env`, giriş, sorunlar.
 
-## 3. Raporlar sekmesi
+## Gece kuyruğu
 
-- Yeni sekme **Raporlar**: Gün / Hafta seçimi, ‹ › ile dönem değiştirme. Gösterdikleri:
-  - Çalışan başına: senden gelen istek, Yaver'den gelen, mesai işi, başarısız, geri verdi, araç hatası, maliyet.
-  - Başarısız ve geri verilen istekler, nedenleriyle: alan, "sözle mi araçla mı".
-  - Yönlendirme kararları: mesaj → niyet → çalışan.
-  - Açık hata raporları.
-- API: `GET /api/reports?period=day|week&date=`.
-- karar: "boş Raporlar sekmesi" kodda yoktu; üst menüye yeni sekme olarak ekledim. Telefonda alt menü 6 sütun oldu.
-- karar: yönlendirme ve handoff verisi bu sürümden önceki mesajlarda yok. İstek sayısı ve maliyet eski veriden de geliyor.
+### E1. Web arama gerçek deneme (dev, gerçek Tavily)
 
-## 4. Pes etmeme + 60 cümlelik gerçek konuşma
+**Venture — "Türkiye'de AI eğitim/bootcamp alanındaki rakipleri araştır"** (2 arama). Çıktıdan:
 
-- **Kural (agent prompt):** önce aracını dene; eksik ayarı adıyla söyle; okuyabileceğin şeyi kullanıcıdan yapıştırmasını isteme; alan dışıysa handoff.
-- **Kodda emniyet:** cevapta "erişimim yok / yapamam / yapıştır / sorgulayamıyor…" geçiyorsa, hiç gerçek araç çalışmamışsa ve bir ayar adı yoksa, o çalışan bir kez daha çalışıyor.
-  - Raporlarda `gave_up` adımı olarak görünür.
-  - Eki olan mesaj hariç.
-- **Set:** 41 → **60** cümle, dokuz çalışanın hepsi. Yeniler:
-  - Venture, sahte GitHub ile: week3, issue, readme, rakipler, toplantı + özet
-  - Metrics, Creator, Buddy, Mentor
-  - "yapıştırır mısın" denemesi
-  - tek mesajda iki iş
-- **Sonuçlar:**
-  - İlk ölçüm 59/60 + 59/60. Metrics bir kez araç çalıştırmadan "sorgulayamıyor" dedi; desen genişletildi.
-  - Son durum, 2 tur: **59/60 + 60/60 (%99)**, hedef ≥%95.
-  - Tek kaçan #2: eski DSA açık-soru akışı, arada bir "cse 211" cevabını yeni soru sanıyor.
-- karar: 58 ve 60'ta ekibin soru sorması doğruydu; testleri düzelttim.
-  - 58: "pazartesi" bugün de olabilir, gelecek hafta da.
-  - 60: o saatte zaten spor var.
+> **Öne çıkan oyuncular**
+> - **Patika.dev (Skillcamp):** Ücretsiz bootcamp'ler sunuyor; "KOD:2026" programı yapay zeka destekli kodlamayı kapsıyor. Başvurular kapanmış görünüyor. (patika.dev)
+> - **Kodluyoruz:** AI4Change gibi programlarla 18-35 yaş arası gençlere yapay zeka farkındalığı ve kariyer atölyeleri veriyor. (kodluyoruz.org)
+> - **Yapay Zeka ve Teknoloji Akademisi:** 500+ saat, kendi hızında eğitim; hackathon, bootcamp ve proje yarışmaları… (yapayzekaveteknolojiakademisi.com)
+> - **Google AI Tech Academy (Türkiye):** Ücretsiz, sertifikalı, çevrimiçi programlar… (grow.google)
+> - **EPAM Türkiye A!Tech Bootcamp:** 2 haftalık AI Engineering programı… (campus.epam.com)
+> - **Tech Istanbul – Chatbot ve Konuşma AI Geliştirme Bootcamp:** 40 saat, çevrimiçi, salı ve perşembe 16.00–20.00 arası; bitiş tarihi kaynakta tutarsız görünüyor. (bilimsenligi.com)
+> - **TRAI Akademi:** Türkiye Yapay Zeka Zirvesi 2026 kapsamında ücretsiz online eğitimler (ChatGPT/Claude giriş dersi dahil). (bilimsenligi.com)
+>
+> **Eksikler:** Ücretli Türk bootcamp'lerinin fiyatları, öğrenci sayıları ve gelirleri bu aramalarda çıkmadı.
+> Kaynaklar: 9 URL
 
-## 5. Bu akşamki NEXA toplantısı
+- Kontrol: 9 URL'nin hepsi gerçek arama sonuçlarından.
+- Her iddiayı kaynak özetinde tek tek buldum: KOD:2026, 18-35, 500+ saat, salı-perşembe 16-20, ChatGPT/Claude dersi.
+- Uydurma kaynak yok.
+- Tek yorum payı: "ücretli tarafta PromptXP/Coddy rekabet ediyor" bir çıkarım; kaynak yalnız Türkçe içerik sunduklarını söylüyor.
 
-- **"bugün akşam NEXA toplantısı var"** → Chrono 19:00'a ekliyor, kod Venture'a bağlıyor. Chrono: "Toplantıdan bir saat önce haftanın sunum taslağını ve klasörü boş olanları sana yazacak."
-- **Hatırlatma:** 5 dakikada bir kontrol. Toplantıya ≤1 saat kala Venture sohbete yazıyor ve push gönderiyor, bir kez, LLM'siz. İçerik:
-  - son week klasöründe üye başına: klasör, commit yazarı, README başlığı, son commit
-  - "Klasörü boş: …"
-  - "Geçen hafta teslim edip bu hafta klasörü olmayan: …"
-- **Testler:**
-  - 3 saat önce gitmiyor, 55 dk kala gidiyor, ikinci kez gitmiyor.
-  - Iceberg toplantısı ve "EE211 lab" bağlanmıyor; tüm gün etkinlik atlanıyor.
-  - GitHub ayarı yoksa ayarın adı söyleniyor.
-  - Geri al, bağı da kaldırıyor.
-- **Dev'de 18:05'te:** "NEXA toplantısı 19:00'de (1 saatten az kaldı). Sunum taslağını hazırlayamadım: GITHUB_STARTUP_REPO geçersiz: 'gorkemergune/<startup>' …"
-- karar: bir toplantıyı NEXA'nın sayan şunlar: `keywords` + Venture'ın alan metnindeki özel adlar (senin yerelinde "Nexa Lab"; "NEXA" da eşleşir) + repo/weekN. Hafta = depodaki en büyük weekN.
+**Creator — "bu hafta Nexa Lab için trend bazlı 5 post fikri"**, üç tur:
 
-## Deploy sonrası denemen gerekenler
+1. **İlk tur:**
+   - Nexa Lab'in ne olduğunu bilmeden "teknoloji laboratuvar trendler" aradı, genel teknoloji haberlerinden fikir çıkardı (GTA VI, Kızılelma…).
+   - **Hata:** Xiaomi fikri donanimhaber.com'a atfedildi; haber aslında Instagram sonucunun özetindeydi.
+2. **Düzeltme (`0910d1f`):**
+   - Kodda `fix_citations`: bir satırın adını/sayısını içermeyen bir siteye atıf varsa, onları içeren siteye taşınır. Bu vakayla test edildi.
+   - Kural: proje/marka için aramadan önce `get_projects` ile ne yaptığına bak, o alanda ara. Creator'a `get_projects` verildi.
+   - Dev DB'ye "Nexa Lab: üniversite öğrencilerine AI eğitimi/bootcamp" notlu proje eklendi (uydurma dev verisi).
+3. **İkinci tur:**
+   - Doğru alanda aradı ("yapay zeka eğitimi üniversite öğrencileri Instagram trendleri"). 4/5 fikir kaynağa sadık.
+   - **Hata:** 5. fikir leadiq.com'a atfedildi; o kaynak bir B2B satış webinarı, iddiayı desteklemiyor.
+   - Kural eklendi: kendi fikrine kaynak yazma; yalnız özetin söylediğine atıf yap.
+4. **Son tur:** kendi fikirleri kaynaksız. Atıf yaptığı iki trend özetlerde birebir var:
+   > Trend kaynaklarından net olarak desteklenenler: kişisel marka + yapay zeka (Instagram, Yücel Kelci), 2026 AI trendleri olarak LLM, MCP ve LLM orchestration (Ömer Çolakoğlu)…
+   > 2. **"2026'da bir öğrencinin bilmesi gereken 4 AI terimi: LLM, vektör, MCP, orchestration"**: Carousel…
+   > 3. **"Bootcamp'te 1 haftada ne öğreniyorsun?"**: Gerçek bir ders kesitini gösteren kısa video…
 
-Bu akşamdan önce, sırayla:
+- karar: kodda yalnız *yanlış siteye taşınmış* atıf düzeltiliyor. "Hiçbir kaynağın desteklemediği atıf" kodla güvenilir ayırt edilemiyor; çok yanlış alarm verir. O yüzden prompt kuralıyla çözüldü, son turda tuttu.
+- karar: canlıda Creator'ın Nexa Lab'i bilmesi için Nexa Lab projesine ne yaptığını not et ("Nexa projesine not: …"). Seed bunu yazmaz, çünkü ne yaptığını bilmiyorum.
+- Denemeyi tekrarlamak için: `docker compose exec api python scripts/live_trial.py "<mesaj>"`. Cevabın yanında gelen tüm sonuçları ve sonuçlarda olmayan URL'leri basar.
 
-1. **`.env`'i düzelt:** `GITHUB_STARTUP_REPO=<NEXA deposunun owner/name'i>`.
-   - Fine-grained token'a o depoyu ekle: Contents, Issues, Pull requests, Metadata, salt okuma.
-   - Depo bir organizasyondaysa token'ın o organizasyon için oluşturulmuş olması gerekir.
-2. `.\scripts\deploy-live.ps1`. Önce her modülü prod imajında tek başına import ediyor, sonra testler, ardından iki migration: bug raporları ve etkinlik sahibi.
-3. **İstersen** yerel `config/agents.yaml`'da Venture'a `keywords: [Nexa, Nexa Lab]` ekle. Alan metninden zaten çıkıyor; bu sadece daha kesin hale getirir.
-4. Canlıda sırayla dene:
-   - "bugün akşam NEXA toplantısı var" → Chrono ekler, Venture'ın 1 saat önce yazacağını söyler.
-   - "bu akşamki NEXA toplantısında üyeler week3'te yaptığı projeleri sunacak, kim ne yapmış taslak hazırla" → üye bazlı taslak. Yukarıdaki sahte repo taslağıyla karşılaştır.
-   - Bir cevabın altında 👎 Hatalı → not yaz; sonra `.\scripts\export-bugs.ps1` → `docs\bugs\` altındaki dosyayı bana ver.
-   - Raporlar sekmesinde Gün / Hafta.
-   - Toplantıya 1 saat kala Venture'ın mesajı ve push.
-5. Masaüstü uygulaması: 👎 butonu yeni sürümde var. İstersen `desktop` için yeniden derle (`npm run tauri build`).
+### E2. Araştırma özeti
+
+- **Araç:** `research_summary`, Scholar ve Venture'da. Yeni niyet `research` Scholar'a gider; startup araştırması Venture'da kalır.
+- **Akış:**
+  - 2-3 web araması. Biri karşı görüş için; ajan unutursa kod ekler.
+  - Varsa yüklü materyallerden yakın pasajlar.
+  - Tek Sonnet çağrısı başlıklı Markdown yazar: Kısa özet, temalar, **Karşı görüşler**, Açık sorular.
+  - Her iddianın yanında [n].
+- **Kod tarafı:**
+  - Var olmayan numaraları siler.
+  - Modelin kendi kaynak listesini atar.
+  - "Kaynaklar" listesini yalnız atıf yapılan pasajlardan kurar.
+  - "Karşı görüşler" bölümü yoksa "kaynaklarda bulunamadı" diye ekler.
+- **Kayıt:** `research_notes` tablosu; projeye bağlanır. Sayfası `#/research?id=N` (indirme: .md). Projenin ayrıntısında "Araştırma özetleri" listesinde görünür. Çalışanın defterine bir satır düşer.
+- **Dev denemesi:** "Münazara projesi için yapay zekanın kısıtlanması lehine ve aleyhine argümanlarla kaynaklı bir araştırma özeti çıkar".
+  - Scholar 3 sorguyla çağırdı: TR lehine, EN, TR karşıt. 11 sonuçtan 8'ine atıf yaptı.
+  - Projeye bağlandı.
+- **Kalite notu: iyi (4/5).**
+  - İki taraf dengeli. "Karşı görüşler" gerçekten karşı argüman içeriyor; "yeniliği yavaşlatır" iddiasının kanıtsız olduğu bir kaynaktan.
+  - Kontrol ettiğim her iddia pasajında birebir var: TCK 243-245, Trump'ın Biden kararlarını iptali ve "AI Action Plan", "tamamen kısıtlamak pratik değil", "pazarlık konusu değil".
+  - Zayıf yanlar:
+    - Kaynak kalitesi karışık: Reddit, kişisel blog ve wisevoter, CFR ve barolarla yan yana.
+    - [n] bazen noktadan sonra geliyor.
+    - Dev'de materyal yok; materyal yolu yalnız testle denendi.
+  - Maliyet: $0.035 (Sonnet $0.0325).
+
+### E3. Sabah brifingi v2
+
+- Tek mesaj, **en fazla 12 satır**, önemli olan en üstte. Sıra:
+  1. 🔴 sağlık uyarıları
+  2. bugün/yarın sınav ve aşılmış devamsızlık
+  3. bugünün dersleri
+  4. ajanda
+  5. bugün/yarın proje teslimi
+  6. diğer sınavlar
+  7. bu hafta teslimler
+  8. açık takipler
+  9. spor
+  10. görevler
+  11. Venture'ın sabah repo notu
+  12. 7 gündür hareketsiz projeler
+  13. haberi olan çalışanların standup'ı
+- Sığmayan maddeler tek satırda sayılır: "… ve N madde daha".
+- karar: standup artık ayrı bir "Standup" bölümü değil. Yalnız söyleyecek bir şeyi olan çalışanlar (en fazla 3) brifingin satırı oluyor; "yeni bir şey yok" diyenler yazılmıyor. Eskiden 9 satırlık bölüm, 12 satır hedefini tek başına aşıyordu. Ofiste herkes yine toplantıya katılıyor.
+- **Akşam check-in:** "Yarın için hazırlık" satırı eklendi: yarınki sınav, ilk ders saati ve sınıfı, toplantı/teslimler, proje teslimi.
+
+### E4. Canlı sağlık bekçisi
+
+- `app/jobs/health.py`, her gece 04:30 (`HEALTH_CHECK_TIME`). Sırayla:
+  1. Son yedek 24 saatten eskiyse **yeni yedek alır**.
+     - karar: API önceden yalnız açılışta yedek alıyordu. Uzun süre açık kalan canlıda yedek hiç alınmıyordu; artık gece alınıyor.
+  2. Yedeğin kopyasını `BACKUP_COPY_DIR`'e yazar (OneDrive).
+  3. Kontroller:
+     - son yedek < 26 saat
+     - boş disk ≥ 5 GB
+     - son 24 saatte başarısız istek oranı < %20 (en az 5 istekte)
+     - Pazar günleri: son yedeği geçici `yaver_restore_check` veritabanına açar, şema sürümünü okur, veritabanını siler
+- **Sorun olursa:** sabah brifinginin ilk satırı kırmızı ("🔴 Sağlık: Son yedek 30 saat önce"). Raporlar sekmesinde kırmızı **Sağlık** kartı çıkar.
+- **Dev'de gerçek deneme:** yedek alındı, kopyalandı, 47 tablo geri açıldı, geçici DB silindi. Toplam 3 sn.
+- karar: `BACKUP_DIR` zaten birincil yedek klasörü. OneDrive kopyası için ayrı bir `BACKUP_COPY_DIR` ekledim. `docker-compose.live.yml` bu klasörü `/backup-copy` olarak bağlıyor; ayarsızsa kopya yazılmaz. Not: `docs/tr/yedek-kopya.md`.
+
+### E5. Backlog'dan iki madde
+
+- **`log_workout`** (TASKS 1.1'de açıktı).
+  - Neden: akşam check-in'i her gün sporu soruyordu ama cevabı kaydedecek araç yoktu; koordinatörün prompt'u bile "henüz araç yok" diyordu.
+  - Yapılan:
+    - `workouts` tablosu.
+    - Coach bir spor bloğunu "yapıldı/atlandı" ya da kendi başına bir antrenmanı ("45 dakika koştum") kaydediyor.
+    - Haftalık sayım dönüyor ("bu hafta 2/3").
+    - Check-in kaydedilmiş sporu ✓/✗ ile gösteriyor, bir daha sormuyor.
+    - "✓ Hepsi tamam" sporu da kaydediyor.
+  - Dev'de gerçek model: "bugün 45 dakika koştum" → `log_workout(koşu, 45)`.
+- **Arka plan mesajı anında.**
+  - Neden: sınav eklenince arka planda yazılan tekrar planı (ve brifing, takip mesajı) açık sohbete ancak dakikalık yoklamada düşüyordu.
+  - Yapılan: iş mesajı ofis akışında `message` olayı olarak yayınlanıyor, açık sohbet hemen yeniliyor.
+  - e2e: takip işini tetikle → mesaj saniyeler içinde sohbette.
+- karar: ROADMAP backlog'undaki Gmail maddesi Google maddesiyle zaten bitti; "ICS export" zaten vardı (`/api/calendar.ics`).
+
+## Sabah senin yapacakların (sırayla)
+
+1. **`.env` (deploy'dan önce):**
+   - `TAVILY_API_KEY` zaten var. İstersen `WEB_SEARCH_DAILY_LIMIT=30` (varsayılan bu).
+   - OneDrive kopyası istersen: `BACKUP_COPY_DIR=C:/Users/<sen>/OneDrive/YaverYedek`.
+   - Google'ı bu sabah kuracaksan 4. adımın 1-5. maddelerini şimdi yap, satırları ekle.
+2. **`.\scripts\deploy-live.ps1`**
+   - 6 migration: projeler, `integration_calls`, Google tabloları + takip `contact`, `research_notes`, `health_checks`, `workouts`.
+   - Deploy önce yedek alıp provasını yapıyor.
+3. **Projeler:**
+   - `.\scripts\seed-projects.ps1 -DryRun` → listeyi gör.
+   - `.\scripts\seed-projects.ps1` → yedek alır, ekler.
+   - Projeler sekmesinde 7 kart.
+   - Nexa Lab'in GitHub bağlantısı için `GITHUB_STARTUP_REPO` doğru olmalı. Değilse düzeltip betiği tekrar çalıştır; yalnız bağlantıyı ekler.
+4. **Google:** `docs/tr/google-kurulum.md` adım adım.
+   - Kısaca:
+     1. Cloud projesi aç.
+     2. Gmail + Calendar API'lerini aç.
+     3. İzin ekranı: Harici, test kullanıcısı = senin adresin.
+     4. **Masaüstü uygulaması** türünde OAuth istemcisi oluştur.
+     5. `.\scripts\google-login.ps1 -NewKey` ile anahtar üret; `.env`'e 4 satır ekle; gerekirse yeniden deploy.
+     6. `.\scripts\google-login.ps1` → tarayıcıda izin ver → "Google bağlı" + ilk eşitleme.
+   - "Test" modunda giriş 7 günde bir düşer. Rehberde "yayınla" seçeneği anlatılıyor.
+5. **Canlıda dene:**
+   - "Nexa projesine not: üniversite öğrencilerine AI eğitimi veren girişim" (Creator/Venture aramaları bunu kullanır).
+   - "Venture, Türkiye'de AI eğitim/bootcamp alanındaki rakipleri araştır" → kaynaklar gerçek mi bak.
+   - "Münazara için yapay zekanın kısıtlanması lehine ve aleyhine argümanlarla kaynaklı araştırma özeti çıkar" → linke tıkla.
+   - "Iceberg staj takibinin göndereni iceberg.com" (Google bağlıysa ertesi gün 12:00 mesajında yanıt satırı).
+   - Google Takvim'e bir etkinlik ekle → ≤10 dk içinde Yaver'in Takvim sekmesinde görünür.
+   - "bugün 45 dakika koştum".
+   - Ertesi sabah: brifing ≤12 satır; Raporlar → Sağlık kartı (ilk gece 04:30'dan sonra).
+
+## Bilinen sınırlar
+
+- Google gerçek hesapla denenmedi (yukarıda).
+- Takvim eşitlemesi tek takvimle çalışır (`GOOGLE_CALENDAR_ID`).
+  - Google'da tekrarlayan bir etkinlik pencere içindeki her tekrarı için ayrı Yaver etkinliği olur.
+  - Yaver'deki haftalık bloklar Google'a gitmez.
+- Araştırma özetinin kaynak kalitesi Tavily'nin bulduğuna bağlı. Akademik kaynak süzme yok.
+- Dev DB'ye deneme için "Nexa Lab" ve "Münazara" projeleri eklendi (uydurma notlarla); canlıyı etkilemez.
