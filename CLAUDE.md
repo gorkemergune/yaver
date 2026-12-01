@@ -75,6 +75,8 @@ yaver/
                              #   WEB_SEARCH_DAILY_LIMIT, her çağrı `integration_calls`'a; sonuç kaynaklı, cevap
                              #   kaynak adı vermezse kod "Kaynaklar:" ekler), meta_ads.py (iskelet)
       integrations/google/   # auth.py (masaüstü OAuth + PKCE, token `oauth_tokens`'ta Fernet ile şifreli, GOOGLE_TOKEN_KEY;
+                             #   iki hesap: `PERSONAL` (provider "google": Gmail + Takvim) ve `NEXA` ("google_nexa": yalnız
+                             #   gmail.readonly, nexacampus.tech başvuruları; `-Account nexa`, NEXA_GOOGLE_CLIENT_ID opsiyonel);
                              #   yenileme reddedilince last_error), api.py (Gmail yalnız list + format=metadata, Takvim;
                              #   googleapis URL'leri httpx log'una düşmez), mail.py (takip `contact`'ından yanıt: gönderen/
                              #   konu/tarih/kısa özet, `mail_seen_id` ile bir kez), calendar.py (iki yönlü eşitleme,
@@ -82,6 +84,11 @@ yaver/
                              #   Callback `GET /api/google/callback` oturumsuz (tek kullanımlık state). docs/tr/google-kurulum.md
       startup/repo.py        # Venture + startup GitHub deposu (salt okunur): harita, hafta teslimleri, tarihli işler
                              #   -> takvim + takip (marker "[github:<key>]", tek change_set), hatırlatma / takibi kapatma
+      campus/                # Campus (ekibin sitesi nexacampus.tech): inbox.py (NEXA Gmail'i, CAMPUS_INBOX_MINUTES'ta bir:
+                             #   başvuru mailinin KONUSU kodda ayrıştırılır, ad + program yalnız push bildirimine; sohbete,
+                             #   deftere (yalnız sayı), DB'ye (gmail_id + program + tarih, 6 ayda silinir) ve modele ad gitmez),
+                             #   site.py (site ayakta mı, GITHUB_CAMPUS_REPO: commit / PR / Actions, program.ts tarihleri ->
+                             #   takvim "[campus:deadline:...]", team.json boş kartlar; `site_watch` + `campus_status`, LLM yok)
       content/calendar.py    # Creator: haftalık içerik takvimi TASLAĞI (bağlam kodda: topics, hatıralar, Venture notları,
                              #   etkinlikler, anahtar varsa trendler; gün adı -> tarih kodda). Paylaşan araç yok.
       ads/                   # reklam raporu dosyaları: parse.py (Meta CSV, kodda), intake.py (CSV/ekran
@@ -140,6 +147,7 @@ yaver/
 - `messages.meta` (son asistan mesajında): yönlendirme `[[niyet, sahip]]`, araç izi (hata, handoff alanı/nedeni, delegate hedefi), maliyet - bug raporu ve Raporlar sekmesi için; modele geri gitmez
 - `bug_reports` — 👎 "Hatalı" (web sohbeti, ofis paneli, masaüstü mini sohbet): mesaj, cevap, cevaplayan, araçlar + hatalar, yönlendirme, o saniyelerin log satırları (`core/recent_logs`, bellekte), not, kaynak, durum. `POST/GET /api/bug-reports`; canlıdan salt okunur dışa aktarma `scripts/export-bugs.ps1` → `docs/bugs/` (gitignore)
 - `llm_usage` — provider, model, tier, purpose, in/out/cached tokens, cost_usd
+- `campus_applications` — NEXA kutusunda görülen başvurular: yalnız `gmail_id`, `program` (fellow|stajyer|other|skip), `received_at`, `notified_at`; başvuranın adı saklanmaz, 183 günden eski satır her bakışta silinir
 - `ad_reports` (dosya başına: kaynak csv|image, dönem, para birimi, `file_sha256`, özet + 3 öneri) + `ad_metrics` (kampanya / reklam seti / reklam başına harcama, gösterim, erişim, tıklama, CTR, CPC, sonuç, sonuç başı maliyet)
 - `push_subscriptions` — Web Push
 - `screen_sessions`, `app_limits` (Faz 4)
@@ -152,7 +160,8 @@ Kullanıcı ──► Yaver (Chief of Staff, koordinatör, kendi odası)
                  ├─ delegate("academic",   "...")  → Scholar  (dersler, devamsızlık, sınav, materyal)
                  ├─ delegate("agenda",     "...")  → Chrono  (toplantı, iş, etkinlik, followup, görevler)
                  └─ delegate("discipline", "...")  → Coach   (spor, alışkanlık, ekran süresi)
-   O3: Mentor (kariyer), Venture (startup), Metrics (reklam), Creator (içerik), Buddy (sosyal)
+   O3: Mentor (kariyer), Venture (startup), Metrics (reklam), Creator (içerik), Buddy (sosyal),
+       Campus (ekibin sitesi + başvuru bildirimleri; niyet `campus`, arka 4. masa)
 ```
 
 Ofis durumu (O1):
@@ -198,6 +207,7 @@ Kurallar:
 - Yaver etiket rengi `agents.yaml`'da (`color`); yoksa varsayılan palet.
 - İlk kurulum: `conversations.mode = onboarding` olan konuşma kurulum asistanına (`prompts/onboarding.md.j2`) gider; `finish_onboarding` normal sohbete çevirir. Yapıştırılan ders programı `propose_schedule` ile öneriye (`schedule_proposals`) dönüşür, tablo gösterilir, ancak kullanıcı onaylayınca `apply_schedule` tek change_set ile yazar. Uzun metin `routing.purposes.schedule_parse` (smart) ile ayrıştırılır.
 - Görseller: önce `POST /api/uploads` (yeniden kodlanır: EXIF/konum yok, HEIC→JPEG, uzun kenar `IMAGE_MAX_EDGE`), sonra mesaj `attachment_ids` ile. `agent/vision.py` görseli ekipten önce kodda okur; sadece Claude okur (vision olmayan sağlayıcıyı router atlar, Groq'a görsel gitmez). Ekip sonucu `[Görsel N ... -> öneri #N]` metni olarak görür; `messages.context`'te saklanır, geçmişle tekrar gider. Ders programı/etkinlik önerisi aynı mesajda uygulanamaz (`apply_proposal` ve `add_event`/`add_recurring_block` kodda engellenir), kullanıcı "evet" deyince uygulanır. Duyuru tarihleri modelden "yazıldığı gibi" alınır, kodda çözülür; gün adı tutmayan / tek gün olmayan tarih "belirsiz".
+- Campus: GitHub araçları Campus'ta repo verilmezse `GITHUB_CAMPUS_REPO`'yu okur (`tools/github.py` `CAMPUS_ID`); "nexa-campus / nexacampus / ekip sayfası / kampüs sitesi" geçen parça model startup / question dese de `campus` (`intents.CAMPUS_SIGNAL`; "kampüste dersim var" değil). Başvuranların adı hiçbir araç sonucuna girmez (`campus_status` yalnız sayı).
 - GitHub (Venture): `integrations/github.py` yalnızca GET gönderir (`ReadOnlyTransport` diğerlerini reddeder). `GITHUB_TOKEN` + `GITHUB_STARTUP_REPO` yoksa `github_watch` "entegrasyon bekliyor" notu yazar. Tarihler kodda çözülür (yılsız tarih: bugüne en yakın yıl). Kurulum: `docs/tr/venture-github.md`.
 - Reklam raporları: `POST /api/uploads` CSV'yi olduğu gibi saklar (`text/csv`). Meta Ads Manager CSV'si kodda ayrıştırılır (`ads/parse.py`: TR/EN başlıklar, `;`/`,`, `1.234,50`; eksik CTR/CPC/sonuç başı maliyet hesaplanır); tablo ekran görüntüsü `image_contents` kind=`ad_report` -> `ads_image` (Sonnet) ile aynı satırlara döner, dönem "yazıldığı gibi" alınıp kodda çözülür. Rapor hemen yazılır (mesajın change_set'i; aynı dosya `file_sha256` ile tekrar yazılmaz), önceki dönemle karşılaştırma kodda. Mesaj kodda `get_ad_report` aracı olan çalışana (Metrics) gider; analiz modelin atlayabileceği bir araç değil, kodda tek çağrı: `ads_weekly_report` (deep, Opus) özet + tam 3 öneri (tek dizgeye yazılırsa kodda bölünür, olmazsa bir kez yeniden sorulur), rapora ve deftere yazılır; Metrics bloğu aktarır. `get_ad_report` kayıtlı raporları okur.
 - PDF'ler: `POST /api/uploads` olduğu gibi saklar (`attachments.filename` atıf için). `agent/documents.py` metni kodda çıkarır (pypdf), `document_classify` (fast) ne olduğunu söyler; syllabus `syllabus_parse` (Sonnet) ile `öneri #N` (kind=syllabus) olur, "evet" ile `syllabus_weeks` + `course_materials` + `material_chunks` yazılır. Embedding yerel (fastembed, çok dilli MiniLM, 384 boyut, `MODEL_CACHE_DIR`); model ~128 token okuduğu için parçalar ~500 karakter. `search_materials` / `get_syllabus` / `get_exam_scope` akademik çalışanda (academic); cevapta kaynak "(dosya, s. N)". Toplu yükleme, canlıya paket ve paylaşılan not kaynakları: `docs/tr/materyaller.md`; kişisel materyal (`/syllabus/`, `/materials/`, `data/`) asla commit edilmez. Canlı soru seti: `pytest -m live -k materials_talk -s` (paket gerekir, %90 altı kırmızı).

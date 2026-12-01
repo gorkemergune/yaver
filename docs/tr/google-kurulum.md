@@ -91,6 +91,32 @@ Kontrol ve yönetim:
 - Sohbette: "Iceberg'ten mail geldi mi?" → Mentor / Chrono Gmail'e bakar.
 - Takvim: Google'da eklediğin etkinlik Yaver'in Takvim sekmesinde görünür; Yaver'e eklediğin toplantı Google Takvim'e düşer.
 
+## 8. NEXA kutusu (ikinci hesap: başvuru bildirimleri)
+
+nexacampus.tech'teki fellowship / staj formu Web3Forms üzerinden NEXA'nın Gmail'ine düşer. Yaver bu kutuyu **ikinci bir Google hesabı** olarak, yalnız **Gmail okuma** izniyle bağlar; Campus her 5 dakikada bir bakar (`CAMPUS_INBOX_MINUTES`) ve her yeni başvuru için telefona **push bildirimi** gönderir: "Yeni başvuru 📨 · Ayşe Yılmaz · Fellowship".
+
+- Yalnız mail **başlıkları** okunur (konu, gönderen, tarih); başvurunun gövdesi hiç istenmez. Ad ve program konudan kodda çıkarılır.
+- Başvuranın adı **yalnız push bildiriminde** geçer: sohbete yazılmaz (sohbet geçmişi modele gider), Campus'un defterine yalnız sayı yazılır ("📨 2 yeni başvuru (1 Fellowship, 1 Staj)"), veritabanında yalnız mail kimliği + program + tarih tutulur ve **6 ay sonra silinir** (sitedeki aydınlatma metni). Hiçbir model başvuru içeriği görmez.
+- İlk bağlantıda son 30 günün başvuruları isimsiz tek bir bildirimle sayılır; sonrakiler tek tek isimleriyle gelir.
+- Push bildirimi için VAPID anahtarları (`.env`) ve telefonda bildirim izni gerekir; yoksa sayı yalnız deftere düşer.
+
+Kurulum:
+
+1. **Aynı Google Cloud projesi (önerilen):** Yaver projesinde **Audience → Test users**'a NEXA adresini ekle. Yeni anahtar gerekmez; `.env`'de değişiklik yok.
+2. **NEXA için ayrı bir OAuth istemcisi (JSON) indirdiysen:** dosyayı `data/google/nexa-client.json` olarak koy (`data/` hiçbir zaman commit edilmez). İçindeki `"installed"` bölümünden iki satırı `.env`'e yaz:
+   ```
+   NEXA_GOOGLE_CLIENT_ID=<installed.client_id>
+   NEXA_GOOGLE_CLIENT_SECRET=<installed.client_secret>
+   ```
+   İstemci türü **Masaüstü uygulaması** olmalı. `"type": "service_account"` yazan bir JSON işe yaramaz: Google normal bir @gmail.com kutusunu servis hesabına açmaz. O projede de Gmail API açık ve NEXA adresi test kullanıcısı olmalı.
+3. Deploy, sonra giriş:
+   ```powershell
+   .\scripts\deploy-live.ps1
+   .\scripts\google-login.ps1 -Account nexa     # tarayıcıda NEXA hesabını seç (kendi hesabını değil)
+   .\scripts\google-login.ps1 -Account nexa -Status
+   ```
+   Kendi hesabını seçersen Yaver reddeder ("zaten Google olarak bağlı"). Test durumundaki uygulamada bu giriş de 7 günde bir yenilenir.
+
 ## Sorunlar
 
 | Belirti | Çözüm |
