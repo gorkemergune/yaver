@@ -44,7 +44,8 @@ RECENT_HOURS = 24
 SITE_TRANSPORT: httpx2.AsyncBaseTransport | None = None
 NO_REPO = "GITHUB_CAMPUS_REPO ayarlı değil (.env, owner/name, ör. nexa-lab-ai/nexa-campus)."
 NO_SITE = "CAMPUS_SITE_URL ayarlı değil (.env, ör. https://nexacampus.tech/)."
-TEAMS = {"ekip": "ekip", "stajyer": "stajyer", "fellow": "fellow"}
+# team.json "team" -> how the note names the group
+TEAMS = {"ekip": "NEXA ekibi", "stajyer": "NEXA Lab stajyer", "fellow": "NEXA Lab fellow"}
 
 
 def _day(day: dt.date) -> str:
@@ -194,7 +195,7 @@ class TeamSummary:
         teams = ", ".join(f"{n} {t}" for t, n in self.by_team.items())
         parts = [f"Ekip sayfası: {total} kişi ({teams})"]
         if self.not_shown:
-            parts.append(f"yayın onayı yok: {', '.join(self.not_shown)}")
+            parts.append(f"sitede görünmüyor (yayın onayı yok): {', '.join(self.not_shown)}")
         if self.empty_card:
             parts.append(f"kartı boş: {', '.join(self.empty_card)}")
         return "; ".join(parts) + "."
@@ -215,7 +216,8 @@ def parse_team(text: str) -> TeamSummary | None:
     empty = [
         name(p) for p in people if p.get("consent") and not p.get("bio") and not p.get("skills")
     ]
-    return TeamSummary(dict(by_team.most_common()), not_shown, empty)
+    order = [*TEAMS.values(), "diğer"]  # the NEXA team first, then the lab
+    return TeamSummary({t: by_team[t] for t in order if by_team[t]}, not_shown, empty)
 
 
 # ---- the repository ---------------------------------------------------------------------

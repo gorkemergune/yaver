@@ -375,9 +375,10 @@ def test_program_and_team_files_are_read_in_code() -> None:
     ]
     team = site.parse_team(json.dumps(TEAM_JSON))
     assert team is not None
-    assert team.by_team == {"ekip": 2, "stajyer": 2}
+    assert team.by_team == {"NEXA ekibi": 2, "NEXA Lab stajyer": 2}
     assert team.line() == (
-        "Ekip sayfası: 4 kişi (2 ekip, 2 stajyer); yayın onayı yok: Berk; kartı boş: Cem."
+        "Ekip sayfası: 4 kişi (2 NEXA ekibi, 2 NEXA Lab stajyer); sitede görünmüyor (yayın "
+        "onayı yok): Berk; kartı boş: Cem."
     )
     assert site.parse_program("export const OTHER = {}") is None
 
@@ -414,7 +415,7 @@ async def test_the_morning_check_notes_the_site_and_fills_the_calendar_once(
     assert "Merge pull request" not in note
     assert "Açık PR: #5 Ekip kartı (tuana)" in note
     assert "⚠️ Deploy site başarısız (main" in note
-    assert "yayın onayı yok: Berk" in note
+    assert "sitede görünmüyor (yayın onayı yok): Berk" in note
     assert "NEXA Gmail bağlı değil" in note
     assert all(method == "GET" for method, _ in fake.requests)
     session.expire_all()
