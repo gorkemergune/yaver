@@ -31,6 +31,7 @@ class FakeGoogle:
         self._ids = count(1)
         self._clock = count(1)
         self.granted = SCOPE
+        self.profile = "kisi@example.com"  # who logged in (NEXA's inbox: another address)
 
     # --- helpers for tests -------------------------------------------------------------
 
@@ -117,17 +118,21 @@ class FakeGoogle:
 
     def _gmail(self, request: httpx2.Request, path: str) -> httpx2.Response:
         if path.endswith("/profile"):
-            return httpx2.Response(200, json={"emailAddress": "kisi@example.com"})
+            return httpx2.Response(200, json={"emailAddress": self.profile})
         if path.endswith("/messages"):
             query = request.url.params.get("q", "")
             who = re.search(r"from:\((.*?)\)", query)
+            subject = re.search(r"subject:(\S+)", query)
+            word = subject.group(1).lower() if subject else ""
             after = re.search(r"after:(\d+)", query)
             since = dt.datetime.fromtimestamp(int(after.group(1)), dt.UTC) if after else None
             term = (who.group(1) if who else "").lower()
             found = [
                 m
                 for m in sorted(self.mails, key=lambda m: m["at"], reverse=True)
-                if term in m["from"].lower() and (since is None or m["at"] > since)
+                if term in m["from"].lower()
+                and word in m["subject"].lower()
+                and (since is None or m["at"] > since)
             ]
             limit = int(request.url.params.get("maxResults", 100))
             return httpx2.Response(200, json={"messages": [{"id": m["id"]} for m in found[:limit]]})

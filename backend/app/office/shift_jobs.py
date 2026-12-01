@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agent.intent_map import followup_owner
 from app.agent.team import SHIFT_JOB_KINDS, ShiftJobConfig, TeamConfig, load_team_config
+from app.campus import site as campus_site
 from app.config import Settings, get_settings
 from app.content import calendar
 from app.core.localtime import local_datetime
@@ -50,6 +51,7 @@ DEFAULT_TITLES = {
     "github_watch": "Startup deposuna bakıyor",
     "content_calendar": "İçerik takvimi hazırlıyor",
     "source_watch": "Ders notlarına bakıyor",
+    "site_watch": "Kampüs sitesine bakıyor",
 }
 # Status notes (no data source yet) are written once a day, not on every run.
 STATUS_NOTES = frozenset({websearch.PENDING_NOTE, NO_CREDENTIALS, NOT_BUILT, gh.PENDING_NOTE})
@@ -284,6 +286,13 @@ async def source_watch(ctx: ShiftContext) -> str | None:
     return " | ".join(lines) or None
 
 
+async def site_watch(ctx: ShiftContext) -> str | None:
+    """Campus: the website, its repository, the application dates (-> calendar), counts."""
+    return await campus_site.morning(
+        ctx.session, ctx.settings, ctx.employee_id, ctx.now, github=ctx.github
+    )
+
+
 JOBS: dict[str, Callable[[ShiftContext], Awaitable[str | None]]] = {
     "web_scan": web_scan,
     "ads_report": ads_report,
@@ -293,6 +302,7 @@ JOBS: dict[str, Callable[[ShiftContext], Awaitable[str | None]]] = {
     "github_watch": github_watch,
     "content_calendar": content_calendar,
     "source_watch": source_watch,
+    "site_watch": site_watch,
 }
 assert set(JOBS) == set(SHIFT_JOB_KINDS), "every kind agents.yaml accepts has a job"
 

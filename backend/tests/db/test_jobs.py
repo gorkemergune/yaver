@@ -249,7 +249,8 @@ async def test_scheduler_keeps_its_jobs_in_postgres(settings: Settings) -> None:
         shifts = {p.key for p in shift_plans(load_team_config())}
         # + Venture's meeting preparation, every few minutes (an hour before a meeting)
         # + the Google calendar sync (idle until Google is connected)
-        assert set(jobs) == core | shifts | {"meeting_prep", "google_sync"}
+        # + NEXA's inbox, a push per new application (idle until it is connected)
+        assert set(jobs) == core | shifts | {"meeting_prep", "google_sync", "campus_inbox"}
         assert jobs["meeting_prep"].trigger.interval == dt.timedelta(minutes=5)
         assert jobs["google_sync"].trigger.interval == dt.timedelta(minutes=10)
         assert all(key.startswith("shift:") for key in shifts)

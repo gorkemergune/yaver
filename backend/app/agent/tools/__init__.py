@@ -108,6 +108,7 @@ def _load_tool_modules() -> None:
     # Imported for their @tool registrations.
     from app.agent.tools import (  # noqa: F401
         attendance,
+        campus,
         dates,
         events,
         github,

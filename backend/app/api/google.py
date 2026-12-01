@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
+from app.db.models import OAuthToken
 from app.db.session import get_session
 from app.integrations.google import auth
 from app.integrations.google.api import api_for
@@ -47,31 +48,35 @@ async def google_callback(
         return _page("Google bağlanmadı", "Eksik yanıt (state / code).", 400)
     now = dt.datetime.now(dt.UTC)
     try:
-        await auth.finish_login(session, settings, state, code, now)
-        async with api_for(session, settings, now) as api:
+        token, google = await auth.finish_login(session, settings, state, code, now)
+        async with api_for(session, settings, now, google) as api:
             account = await api.profile_email()
-        if account:
-            await auth.save_token(
-                session, settings, await _loaded(session, settings), account=account
+        other = next(a for a in auth.ACCOUNTS.values() if a != google)
+        other_row = await session.get(OAuthToken, other.provider)
+        if account and other_row is not None and other_row.account == account:
+            # the wrong account picked on Google's page: NEXA's inbox is not the user's own
+            await session.delete(await session.get(OAuthToken, google.provider))
+            raise auth.GoogleError(
+                f"{account} zaten {other.label} olarak bağlı. Google'da diğer hesabı seçip "
+                f"{google.login_command} betiğini yeniden çalıştır."
             )
+        if account:
+            await auth.save_token(session, settings, token, account=account, google=google)
         await session.commit()
     except auth.GoogleError as exc:
         await session.commit()  # the used state stays deleted
         logger.warning("Google login failed: %s", exc)
         return _page("Google bağlanmadı", str(exc), 400)
-    logger.info("Google connected")
-    return _page(
-        "Google bağlandı ✓",
-        f"{account or 'Hesap'} bağlandı. Bu sekmeyi kapatabilirsin; Yaver takvimi birkaç "
-        "dakika içinde eşitler.",
+    logger.info("Google connected (%s)", google.key)
+    after = (
+        "Yaver takvimi birkaç dakika içinde eşitler."
+        if google == auth.PERSONAL
+        else "Yeni başvurular birkaç dakika içinde bildirim olarak gelir."
     )
-
-
-async def _loaded(session: AsyncSession, settings: Settings) -> auth.Token:
-    token = await auth.load_token(session, settings)
-    if token is None:
-        raise auth.GoogleError("token kaydedilemedi")
-    return token
+    return _page(
+        f"{google.label} bağlandı ✓",
+        f"{account or 'Hesap'} bağlandı. Bu sekmeyi kapatabilirsin; {after}",
+    )
 
 
 @router.get("/status")
@@ -80,12 +85,14 @@ async def google_status(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     state = await auth.status(session, settings)
+    nexa = await auth.status(session, settings, auth.NEXA)
     return {
         "configured": state.configured,
         "connected": state.connected,
         "account": state.account,
         "note": state.note,
         "missing": state.missing,
+        "nexa": {"connected": nexa.connected, "account": nexa.account, "note": nexa.note},
     }
 
 

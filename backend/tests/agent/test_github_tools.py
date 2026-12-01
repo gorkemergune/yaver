@@ -66,13 +66,16 @@ async def call(name: str, **arguments: Any) -> dict[str, Any]:
     return await run_tool(name, arguments, context())
 
 
-def test_venture_has_the_tools_and_only_venture() -> None:
+def test_venture_has_the_tools_and_campus_the_repo_ones() -> None:
     team = example_team()
     venture = team.get("startup")
     assert venture is not None
     assert set(TOOLS) <= {t.name for t in venture.tools}
     assert all(not REGISTRY[name].mutates for name in TOOLS)  # read only
-    others = [a for a in team.agents if a.id != "startup"]
+    campus = team.get("campus")  # the website's repository (GITHUB_CAMPUS_REPO)
+    assert campus is not None
+    assert {t.name for t in campus.tools} & set(TOOLS) == set(TOOLS) - {"github_week_summary"}
+    others = [a for a in team.agents if a.id not in ("startup", "campus")]
     assert not any(t.name in TOOLS for a in others for t in a.tools)
 
 

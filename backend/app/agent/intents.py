@@ -53,6 +53,13 @@ STARTUP_SIGNAL = re.compile(
     r"|\bweek[-_ ]?\d{1,2}\b"
 )
 TO_STARTUP = frozenset({"content", "other", "question"})
+# The team's website by name: Campus's, also when the model said startup (the repo signal
+# above would send "nexa-campus reposunda ne değişti" to Venture). A university campus is not
+# it ("kampüste dersim var"): only the site, its page or its repository.
+CAMPUS_SIGNAL = re.compile(
+    r"nexa\s*-?\s*campus|nexacampus|ekip sayfa|kampus (?:site|sayfa|repo)|sitedeki ekip"
+)
+TO_CAMPUS = TO_STARTUP | {"startup"}
 # A specialist that answers "not my area" in words instead of calling handoff
 NOT_MINE = re.compile(
     r"alanim(?:in)? (?:disinda|degil)|alanima girmiyor|benim (?:isim|alanim|gorevim) degil"
@@ -90,6 +97,10 @@ def tried_tools(trace: Sequence[Mapping[str, Any]], agent_id: str | None = None)
 
 def startup_signal(text: str) -> bool:
     return STARTUP_SIGNAL.search(normalize(text)) is not None
+
+
+def campus_signal(text: str) -> bool:
+    return CAMPUS_SIGNAL.search(normalize(text)) is not None
 
 
 def declines(reply: str) -> bool:
@@ -157,7 +168,9 @@ async def classify(
     if not open_question:
         parts = [p if p.intent != "answer" else Part(intent="other", text=p.text) for p in parts]
     parts = [
-        Part(intent="startup", text=p.text)
+        Part(intent="campus", text=p.text)
+        if "campus" in team_ids and p.intent in TO_CAMPUS and campus_signal(p.text or text)
+        else Part(intent="startup", text=p.text)
         if p.intent in TO_STARTUP and startup_signal(p.text or text)
         else p
         for p in parts

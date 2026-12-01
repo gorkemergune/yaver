@@ -133,7 +133,7 @@ agents:
   # BRAVE_API_KEY in .env) web_search answers "entegrasyon bekliyor" and the employee notes it.
   # shift_jobs: scheduled work (local time; weekday 0 = Monday). Kinds: web_scan (topics),
   # ads_report, social_reminders, followup_watch, deadline_watch, github_watch, content_calendar,
-# source_watch (Scholar: shared course notes, app.materials.sources).
+# source_watch (Scholar: shared course notes, app.materials.sources), site_watch (Campus).
 
   - id: career
     name: Mentor
@@ -231,6 +231,41 @@ agents:
     shift_jobs:
       - {job: social_reminders, at: "10:30", title: Bu haftanın hatırlatmaları}
     tools: [add_event, update_event, delete_event, add_followup, update_followup, add_task, complete_task, remember]
+
+  # Ekibin web sitesi (ör. nexacampus.tech) ve deposu, salt okunur; sitenin başvuru formları.
+  # GITHUB_CAMPUS_REPO + CAMPUS_SITE_URL (.env). Başvurular: NEXA Gmail'i ikinci hesap olarak
+  # bağlanınca (scripts/google-login.ps1 -Account nexa) her yeni başvuru ad + programla push
+  # bildirimi olur; başvuranın bilgisi hiçbir modele gitmez, deftere yalnız sayı yazılır.
+  - id: campus
+    name: Campus
+    role: Kampüs · Site
+    desk: {row: back, col: 4}
+    color: "#38d9c0"
+    domain: Ekibin web sitesi ve kampüsü - sitenin deposu, yayın ve CI durumu, ekip sayfası, sitede duyurulan başvuru dönemi ve gelen fellowship / staj başvurularının sayısı
+    persona: Sitenin bekçisi. Bir şey bozulunca hemen söyler, değişiklikleri kısa ve kaynaklı özetler; başvuranların adlarını bilmez, sayıları bilir.
+    tier: fast
+    model: {groq: openai/gpt-oss-20b}
+    keywords: []
+    covers: "sitenin GitHub deposu (okuma: dosya, commit, issue, PR), site ayakta mı, CI / yayın, başvuru tarihleri, gelen başvuru sayıları"
+    shift: >-
+      Her sabah siteye ve deposuna bakar: site ayakta mı, son commit'ler, açık PR'lar, CI ve
+      yayın; başvuru tarihlerini takvime yazar, ekip sayfasında boş kartları söyler. Yeni
+      başvuru gelince sana bildirim gönderir.
+    shift_jobs:
+      - {job: site_watch, at: "08:45", title: Kampüs sitesi kontrolü}
+    tools:
+      - campus_status          # site, repo activity, application dates, team page, counts
+      - github_list            # the website's repository, read only (GITHUB_CAMPUS_REPO)
+      - github_read
+      - github_search
+      - github_commits
+      - github_issues
+      - add_task
+      - complete_task
+      - add_event
+      - add_followup
+      - update_followup
+      - get_projects
 
 # Haftalık planlama seansı tüm yaverleri sırayla çağırır, koordinatör birleştirir.
 weekly_plan:

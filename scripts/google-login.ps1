@@ -7,6 +7,9 @@
 #   .\scripts\google-login.ps1 -Sync              a calendar sync now
 #   .\scripts\google-login.ps1 -Logout            revoke and forget the token
 #   .\scripts\google-login.ps1 -NewKey            prints a GOOGLE_TOKEN_KEY value for .env
+#   .\scripts\google-login.ps1 -Account nexa      NEXA's inbox instead (Gmail read only: the
+#                                                 nexacampus.tech applications); -Status /
+#                                                 -Logout work with it too
 #   .\scripts\google-login.ps1 -Project yaver-dev another stack (its GOOGLE_REDIRECT_URI must
 #                                                 point at that stack's web port)
 #
@@ -18,6 +21,8 @@ param(
     [switch]$Sync,
     [switch]$Logout,
     [switch]$NewKey,
+    [ValidateSet("google", "nexa")]
+    [string]$Account = "google",
     [int]$WaitSeconds = 300
 )
 . (Join-Path $PSScriptRoot "live-common.ps1")
@@ -27,7 +32,7 @@ $OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $api = Get-ServiceContainer $Live.Project "api"
 if (-not $api) { throw "the api of $($Live.Project) is not running" }
 function Invoke-Google([string]$Command) {
-    $out = docker exec $api python -m app.integrations.google.login $Command 2>$null
+    $out = docker exec $api python -m app.integrations.google.login $Command --account $Account 2>$null
     return @{ Code = $LASTEXITCODE; Text = ($out | Out-String).Trim() }
 }
 
@@ -53,7 +58,11 @@ Write-Step "Opening Google's consent page"
 $start = Invoke-Google "start"
 if ($start.Code -ne 0 -or $start.Text -notmatch '^https://accounts\.google\.com/') { throw "could not start: $($start.Text)" }
 Start-Process $start.Text
-Write-Ok "a browser tab opened. Choose your account, allow Gmail (read) and Calendar."
+if ($Account -eq "nexa") {
+    Write-Ok "a browser tab opened. Choose the NEXA account (not your own), allow Gmail (read)."
+} else {
+    Write-Ok "a browser tab opened. Choose your account, allow Gmail (read) and Calendar."
+}
 Write-Ok "If it did not open, paste this link into the browser:"
 Write-Host $start.Text
 
@@ -64,6 +73,7 @@ while ((Get-Date) -lt $deadline) {
     $state = Invoke-Google "status"
     if ($state.Code -eq 0) {
         Write-Ok $state.Text
+        if ($Account -eq "nexa") { exit 0 }
         Write-Step "First calendar sync"
         $first = Invoke-Google "sync"
         Write-Host $first.Text

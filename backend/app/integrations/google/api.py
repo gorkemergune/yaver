@@ -161,10 +161,12 @@ class GoogleApi:
         )
 
 
-def api_for(session: Any, settings: Any, now: dt.datetime) -> GoogleApi:
+def api_for(
+    session: Any, settings: Any, now: dt.datetime, google: auth.GoogleAccount = auth.PERSONAL
+) -> GoogleApi:
     """A client whose token comes from the database (refreshed and saved when needed)."""
 
     async def token() -> str:
-        return await auth.access_token(session, settings, now)
+        return await auth.access_token(session, settings, now, google)
 
     return GoogleApi(token)

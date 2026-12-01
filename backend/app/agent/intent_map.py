@@ -15,6 +15,7 @@ Intent = Literal[
     "content",  # social media posts, content ideas, content calendar
     "ads",  # ad reports, campaigns, ad performance
     "startup",  # the startup, its repo, competitors, its week hand-ins
+    "campus",  # the team's website (nexacampus.tech), its repo, the applications it receives
     "career",  # internships, jobs, CV, applications
     "social",  # friends, birthdays, social plans and gifts
     "research",  # a sourced research summary on a topic (not the startup's competitors)
@@ -39,6 +40,7 @@ OWNERS: dict[str, str | None] = {
     "content": "content",
     "ads": "ads",
     "startup": "startup",
+    "campus": "campus",
     "career": "career",
     "social": "social",
     "research": "academic",  # Scholar (Venture does the startup's own research)

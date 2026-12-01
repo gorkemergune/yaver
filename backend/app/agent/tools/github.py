@@ -44,8 +44,10 @@ client_factory: Callable[..., gh.GitHub | None] = gh.get_github
 REPO = Field(
     None,
     description="owner/name if the user named a repository (github/owner/name, a github.com "
-    "link); omit for the startup repository",
+    "link); omit for your own repository",
 )
+# Whose repository is not the startup's: the campus employee reads the website's
+CAMPUS_ID = "campus"
 
 
 async def _with_github(
@@ -53,6 +55,14 @@ async def _with_github(
 ) -> ToolResult:
     named = gh.parse_repo(repo) if repo else None
     settings = get_settings()
+    if named is None and ctx.agent_id == CAMPUS_ID:
+        named = settings.github_campus_repo
+        if named is None:
+            return {
+                "status": "not_set_up",
+                "problem": "GITHUB_CAMPUS_REPO ayarlı değil (.env, owner/name).",
+                "note": NOT_SET_UP,
+            }
     problem = gh.setup_problem(settings, named)
     client = None if problem else client_factory(settings, named)
     if client is None:

@@ -30,7 +30,7 @@ def test_example_team_loads() -> None:
     team = example_team()
 
     assert team.coordinator.can_delegate
-    ids = "academic agenda discipline career startup ads content social"
+    ids = "academic agenda discipline career startup ads content social campus"
     assert [a.id for a in team.agents] == ids.split()
     assert [a.name for a in team.agents] == [
         "Scholar",
@@ -41,6 +41,7 @@ def test_example_team_loads() -> None:
         "Metrics",
         "Creator",
         "Buddy",
+        "Campus",
     ]
 
 
@@ -108,7 +109,7 @@ def test_delegate_spec_lists_agent_ids() -> None:
 
     enum = spec.parameters["properties"]["agent_id"]["enum"]
     assert enum == [a.id for a in example_team().agents]
-    assert len(enum) == 8
+    assert len(enum) == 9
 
 
 @pytest.mark.parametrize(
@@ -265,15 +266,15 @@ def test_example_team_has_office_desks_and_notebook_tools() -> None:
     config = TeamConfig.model_validate(_example())
     team = build_team(config, "Görkem")
 
-    # the approved prototype's seating: back row Scholar Mentor Venture Metrics (and the
-    # research desk, now free), front row
-    # Creator Buddy Chrono Coach (and one free desk)
+    # the approved prototype's seating: back row Scholar Mentor Venture Metrics Campus (the
+    # research desk), front row Creator Buddy Chrono Coach (and one free desk)
     assert config.desks() == {
         "yaver": ("office", 0),
         "academic": ("back", 0),
         "career": ("back", 1),
         "startup": ("back", 2),
         "ads": ("back", 3),
+        "campus": ("back", 4),
         "content": ("front", 0),
         "social": ("front", 1),
         "agenda": ("front", 2),

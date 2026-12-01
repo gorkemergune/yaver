@@ -220,6 +220,11 @@ class GitHub:
             params["path"] = path
         return list(await self._get(f"/repos/{self.repo}/commits", **params) or [])
 
+    async def runs(self, limit: int = 10) -> list[dict[str, Any]]:
+        """The latest GitHub Actions runs (CI, a Pages deploy), newest first."""
+        data = await self._get(f"/repos/{self.repo}/actions/runs", per_page=limit)
+        return list((data or {}).get("workflow_runs", []))
+
     async def contributors(self) -> list[str]:
         data = await self._get(f"/repos/{self.repo}/contributors", per_page=PER_PAGE)
         return [c["login"] for c in data or [] if c.get("type") != "Bot" and c.get("login")]

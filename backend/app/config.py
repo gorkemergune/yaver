@@ -121,6 +121,10 @@ class Settings(BaseSettings):
     # token with read access to contents, issues, pull requests and metadata is enough.
     github_token: SecretStr | None = None
     github_startup_repo: str | None = None
+    # Campus: the team's website (nexacampus.tech) and its repository, read only with the
+    # same token (a public repository needs no extra permission)
+    github_campus_repo: str | None = None
+    campus_site_url: str | None = None
     # Google (Gmail read only + Calendar both ways), docs/tr/google-kurulum.md. An OAuth
     # client of type "Desktop app"; the token is stored in the database, encrypted with
     # GOOGLE_TOKEN_KEY (a Fernet key). Login once: scripts/google-login.ps1.
@@ -132,6 +136,12 @@ class Settings(BaseSettings):
     google_calendar_id: str = "primary"
     google_sync_minutes: int = 10  # calendar sync every N minutes (scheduler)
     google_sync_days: int = 60  # how far ahead the calendar is synced (and 7 days back)
+    # NEXA's inbox (nexacommunity0@...): the nexacampus.tech forms arrive there. A second
+    # login (scripts/google-login.ps1 -Account nexa, Gmail read only). Its own OAuth client
+    # only if it was made in another Google Cloud project; else GOOGLE_CLIENT_ID is used.
+    nexa_google_client_id: str | None = None
+    nexa_google_client_secret: SecretStr | None = None
+    campus_inbox_minutes: int = 5  # how often the NEXA inbox is checked for applications
 
     # --- Login ---
     # Proxies allowed to say who the client is (X-Forwarded-For / X-Forwarded-Proto): their
@@ -145,7 +155,7 @@ class Settings(BaseSettings):
     vapid_private_key: SecretStr | None = None
     vapid_subject: str | None = None
 
-    @field_validator("github_startup_repo", mode="before")
+    @field_validator("github_startup_repo", "github_campus_repo", mode="before")
     @classmethod
     def _validate_repo(cls, value: object) -> object:
         """'owner/name' (a pasted URL works too); empty or invalid = not set."""

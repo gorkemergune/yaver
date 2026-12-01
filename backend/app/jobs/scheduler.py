@@ -77,6 +77,8 @@ async def run_scheduled(job_id: str) -> None:
             await meeting_prep.run_meeting_prep()
         elif job_id == GOOGLE_SYNC:
             await run_google_sync()
+        elif job_id == CAMPUS_INBOX:
+            await run_campus_inbox()
         elif job_id == health.JOB_ID:
             await health.run_health()
         elif job_id in JOB_IDS:
@@ -92,6 +94,23 @@ MEETING_PREP = "meeting_prep"  # Venture, an hour before a startup meeting (ever
 GOOGLE_SYNC = (
     "google_sync"  # the calendar both ways (every GOOGLE_SYNC_MINUTES; idle if not connected)
 )
+
+
+# NEXA's inbox: a push for each new nexacampus.tech application (every CAMPUS_INBOX_MINUTES;
+# idle until scripts/google-login.ps1 -Account nexa)
+CAMPUS_INBOX = "campus_inbox"
+
+
+async def run_campus_inbox() -> None:
+    from app.campus.inbox import run_inbox
+    from app.db.session import get_sessionmaker
+    from app.office.notebook import note_event
+
+    settings = get_settings()
+    async with get_sessionmaker()() as session:
+        _, note = await run_inbox(session, settings, dt.datetime.now(dt.UTC))
+    if note is not None:
+        get_office().publish_notes([note_event(note)])
 
 
 async def run_google_sync() -> None:
@@ -151,6 +170,16 @@ def start_scheduler(settings: Settings | None = None) -> AsyncIOScheduler:
         name=GOOGLE_SYNC,
         replace_existing=True,
         misfire_grace_time=sync_minutes * 60,
+    )
+    inbox_minutes = max(2, settings.campus_inbox_minutes)
+    scheduler.add_job(
+        run_scheduled,
+        IntervalTrigger(minutes=inbox_minutes, timezone=settings.tz),
+        args=[CAMPUS_INBOX],
+        id=CAMPUS_INBOX,
+        name=CAMPUS_INBOX,
+        replace_existing=True,
+        misfire_grace_time=inbox_minutes * 60,
     )
     scheduler.start()
     logger.info(

@@ -5,6 +5,7 @@ from app.db.models.ads import AdMetric, AdReport
 from app.db.models.audit import ChangeLog, LlmUsage
 from app.db.models.auth import AuthSession, DeviceKey
 from app.db.models.bugs import BugReport
+from app.db.models.campus import CampusApplication
 from app.db.models.conversation import Attachment, Conversation, Message
 from app.db.models.google import GoogleEventLink, OAuthPending, OAuthToken
 from app.db.models.health import HealthCheck
@@ -48,6 +49,7 @@ __all__ = [
     "AuthSession",
     "BlockOverride",
     "BugReport",
+    "CampusApplication",
     "ChangeLog",
     "Conversation",
     "Course",

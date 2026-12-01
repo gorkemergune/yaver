@@ -7,6 +7,7 @@ TOOL_LABELS: dict[str, str] = {
     "github_read": "Depodan dosya okuyor",
     "github_search": "Depoda arıyor",
     "github_commits": "Commit'lere bakıyor",
+    "campus_status": "Kampüs sitesine bakıyor",
     "github_issues": "Issue ve PR'lara bakıyor",
     "github_week_summary": "Haftanın teslimlerini çıkarıyor",
     "analyze_ads": "Reklam raporunu analiz ediyor",

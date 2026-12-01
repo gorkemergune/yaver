@@ -205,6 +205,7 @@ def test_every_new_employee_has_a_scheduled_shift_job() -> None:
         "shift:content:content_calendar",  # Monday: next week's post drafts
         "shift:content:web_scan",
         "shift:social:social_reminders",
+        "shift:campus:site_watch",  # the website and its repo, the application dates
     ]
     scheduled = {p.job_id: p for p in plans(SETTINGS, config)}
     assert set(keys) <= set(scheduled)

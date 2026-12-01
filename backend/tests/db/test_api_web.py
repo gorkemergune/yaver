@@ -166,6 +166,7 @@ async def test_plan_attendance_and_team(client: httpx2.AsyncClient, llm: Scripte
         ("Metrics", "#ff7eb0"),
         ("Creator", "#d29bff"),
         ("Buddy", "#86e886"),
+        ("Campus", "#38d9c0"),
     ]
 
 

@@ -1,4 +1,9 @@
-"""OAuth for one Google account (the user's), desktop client type with PKCE.
+"""OAuth for the user's Google accounts, desktop client type with PKCE.
+
+Two accounts, each its own token row (`oauth_tokens.provider`): the user's own ("google":
+Gmail read only + Calendar) and NEXA's inbox ("google_nexa": Gmail read only, where the
+nexacampus.tech forms arrive; app.campus.inbox). Every function takes the account
+(`google=`), the user's own by default.
 
 The login (scripts/google-login.ps1 -> `login start`) stores a state + verifier and prints
 Google's consent URL; Google sends the browser back to GET /api/google/callback, which
@@ -32,8 +37,9 @@ PROVIDER = "google"
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
+GMAIL_READONLY = "https://www.googleapis.com/auth/gmail.readonly"
 SCOPES = (
-    "https://www.googleapis.com/auth/gmail.readonly",  # replies to follow-ups (metadata only)
+    GMAIL_READONLY,  # replies to follow-ups (metadata only)
     "https://www.googleapis.com/auth/calendar.events",  # events both ways
 )
 PENDING_MINUTES = 10
@@ -44,6 +50,50 @@ TIMEOUT_SECONDS = 20.0
 TRANSPORT: httpx2.AsyncBaseTransport | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class GoogleAccount:
+    key: str  # scripts/google-login.ps1 -Account <key>
+    provider: str  # its row in oauth_tokens / oauth_pending
+    scopes: tuple[str, ...]
+    label: str  # Turkish, in notes ("Google", "NEXA Gmail")
+
+    @property
+    def login_command(self) -> str:
+        flag = "" if self.provider == PROVIDER else f" -Account {self.key}"
+        return f"scripts/google-login.ps1{flag}"
+
+
+PERSONAL = GoogleAccount("google", PROVIDER, SCOPES, "Google")
+# NEXA's inbox: the site's application / contact forms (Web3Forms) arrive there
+NEXA = GoogleAccount("nexa", "google_nexa", (GMAIL_READONLY,), "NEXA Gmail")
+ACCOUNTS = {a.key: a for a in (PERSONAL, NEXA)}
+
+
+def account_of(provider: str) -> GoogleAccount | None:
+    return next((a for a in ACCOUNTS.values() if a.provider == provider), None)
+
+
+def _own_client(settings: Settings, google: GoogleAccount) -> bool:
+    """NEXA may have an OAuth client of its own (NEXA_GOOGLE_CLIENT_ID), else the user's."""
+    return google == NEXA and bool(settings.nexa_google_client_id)
+
+
+def client_id(settings: Settings, google: GoogleAccount = PERSONAL) -> str | None:
+    if _own_client(settings, google):
+        return settings.nexa_google_client_id
+    return settings.google_client_id
+
+
+def _secret(settings: Settings, google: GoogleAccount = PERSONAL) -> str:
+    own = _own_client(settings, google)
+    secret = settings.nexa_google_client_secret if own else settings.google_client_secret
+    return secret.get_secret_value() if secret else ""
+
+
+def pending_note(google: GoogleAccount = PERSONAL) -> str:
+    return f"{google.label} bağlı değil ({google.login_command} ile bir kez giriş yap)."
+
+
 class GoogleError(Exception):
     """Google answered with an error, or the integration is not usable now."""
 
@@ -52,13 +102,14 @@ class NotConnectedError(GoogleError):
     pass
 
 
-def missing_settings(settings: Settings) -> list[str]:
+def missing_settings(settings: Settings, google: GoogleAccount = PERSONAL) -> list[str]:
     """The .env names the integration still needs (empty: configured)."""
     missing = []
-    if not settings.google_client_id:
+    own = _own_client(settings, google)
+    if not client_id(settings, google):
         missing.append("GOOGLE_CLIENT_ID")
-    if settings.google_client_secret is None:
-        missing.append("GOOGLE_CLIENT_SECRET")
+    if not _secret(settings, google):
+        missing.append("NEXA_GOOGLE_CLIENT_SECRET" if own else "GOOGLE_CLIENT_SECRET")
     if settings.google_token_key is None:
         missing.append("GOOGLE_TOKEN_KEY")
     elif fernet_from(settings) is None:
@@ -100,9 +151,11 @@ def _challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
 
 
-async def start_login(session: AsyncSession, settings: Settings, now: dt.datetime) -> str:
+async def start_login(
+    session: AsyncSession, settings: Settings, now: dt.datetime, google: GoogleAccount = PERSONAL
+) -> str:
     """Stores a pending login; returns the consent URL to open in the browser."""
-    missing = missing_settings(settings)
+    missing = missing_settings(settings, google)
     if missing:
         raise GoogleError(".env eksik: " + ", ".join(missing))
     await session.execute(
@@ -115,7 +168,7 @@ async def start_login(session: AsyncSession, settings: Settings, now: dt.datetim
     session.add(
         OAuthPending(
             state=state,
-            provider=PROVIDER,
+            provider=google.provider,
             verifier=verifier,
             redirect_uri=settings.google_redirect_uri,
             created_at=now,
@@ -123,10 +176,10 @@ async def start_login(session: AsyncSession, settings: Settings, now: dt.datetim
     )
     await session.flush()
     query = {
-        "client_id": settings.google_client_id,
+        "client_id": client_id(settings, google),
         "redirect_uri": settings.google_redirect_uri,
         "response_type": "code",
-        "scope": " ".join(SCOPES),
+        "scope": " ".join(google.scopes),
         "access_type": "offline",  # a refresh token
         "prompt": "consent",  # ... every time, also on a second login
         "state": state,
@@ -149,21 +202,28 @@ async def _token_request(data: dict[str, str]) -> dict[str, Any]:
     return body
 
 
-def _token_from(body: dict[str, Any], now: dt.datetime, refresh: str | None = None) -> Token:
+def _token_from(
+    body: dict[str, Any],
+    now: dt.datetime,
+    refresh: str | None = None,
+    scopes: tuple[str, ...] = SCOPES,
+) -> Token:
     return Token(
         access_token=str(body["access_token"]),
         refresh_token=str(body.get("refresh_token") or refresh or ""),
         expires_at=(now + dt.timedelta(seconds=int(body.get("expires_in", 3600)))).isoformat(),
-        scope=str(body.get("scope", " ".join(SCOPES))),
+        scope=str(body.get("scope", " ".join(scopes))),
     )
 
 
 async def finish_login(
     session: AsyncSession, settings: Settings, state: str, code: str, now: dt.datetime
-) -> Token:
-    """The callback: the code for a token, stored encrypted. The state is used once."""
+) -> tuple[Token, GoogleAccount]:
+    """The callback: the code for a token, stored encrypted under the account the login was
+    started for. The state is used once."""
     pending = await session.get(OAuthPending, state)
-    if pending is None or pending.provider != PROVIDER:
+    google = account_of(pending.provider) if pending is not None else None
+    if pending is None or google is None:
         raise GoogleError("bilinmeyen ya da kullanılmış giriş (state)")
     await session.delete(pending)
     await session.flush()
@@ -171,39 +231,40 @@ async def finish_login(
         raise GoogleError("giriş süresi doldu, betiği yeniden çalıştır")
     body = await _token_request(
         {
-            "client_id": settings.google_client_id or "",
-            "client_secret": _secret(settings),
+            "client_id": client_id(settings, google) or "",
+            "client_secret": _secret(settings, google),
             "code": code,
             "code_verifier": pending.verifier,
             "grant_type": "authorization_code",
             "redirect_uri": pending.redirect_uri,
         }
     )
-    token = _token_from(body, now)
+    token = _token_from(body, now, scopes=google.scopes)
     if not token.refresh_token:
         raise GoogleError("Google yenileme anahtarı (refresh token) vermedi")
     granted = set(token.scope.split())
-    lacking = [s.rsplit("/", 1)[-1] for s in SCOPES if s not in granted]
+    lacking = [s.rsplit("/", 1)[-1] for s in google.scopes if s not in granted]
     if lacking:
         raise GoogleError("izin verilmedi: " + ", ".join(lacking) + " (onay ekranında işaretle)")
-    await save_token(session, settings, token)
-    return token
-
-
-def _secret(settings: Settings) -> str:
-    return settings.google_client_secret.get_secret_value() if settings.google_client_secret else ""
+    await save_token(session, settings, token, google=google)
+    return token, google
 
 
 async def save_token(
-    session: AsyncSession, settings: Settings, token: Token, account: str | None = None
+    session: AsyncSession,
+    settings: Settings,
+    token: Token,
+    account: str | None = None,
+    google: GoogleAccount = PERSONAL,
 ) -> OAuthToken:
+    """`account`: the Gmail address, once known (the callback asks Google for it)."""
     fernet = fernet_from(settings)
     if fernet is None:
         raise GoogleError("GOOGLE_TOKEN_KEY yok ya da geçersiz")
     ciphertext = fernet.encrypt(json.dumps(asdict(token)).encode()).decode()
-    row = await session.get(OAuthToken, PROVIDER)
+    row = await session.get(OAuthToken, google.provider)
     if row is None:
-        row = OAuthToken(provider=PROVIDER, scopes=token.scope, ciphertext=ciphertext)
+        row = OAuthToken(provider=google.provider, scopes=token.scope, ciphertext=ciphertext)
         session.add(row)
     else:
         row.scopes, row.ciphertext, row.last_error = token.scope, ciphertext, None
@@ -213,8 +274,10 @@ async def save_token(
     return row
 
 
-async def load_token(session: AsyncSession, settings: Settings) -> Token | None:
-    row = await session.get(OAuthToken, PROVIDER)
+async def load_token(
+    session: AsyncSession, settings: Settings, google: GoogleAccount = PERSONAL
+) -> Token | None:
+    row = await session.get(OAuthToken, google.provider)
     fernet = fernet_from(settings)
     if row is None or fernet is None or row.last_error:
         return None
@@ -226,35 +289,38 @@ async def load_token(session: AsyncSession, settings: Settings) -> Token | None:
     return Token(**data)
 
 
-async def access_token(session: AsyncSession, settings: Settings, now: dt.datetime) -> str:
+async def access_token(
+    session: AsyncSession, settings: Settings, now: dt.datetime, google: GoogleAccount = PERSONAL
+) -> str:
     """A valid access token (refreshed and saved when needed)."""
-    token = await load_token(session, settings)
+    token = await load_token(session, settings, google)
     if token is None:
-        raise NotConnectedError(PENDING_NOTE)
+        raise NotConnectedError(pending_note(google))
     if not token.expired(now):
         return token.access_token
     try:
         body = await _token_request(
             {
-                "client_id": settings.google_client_id or "",
-                "client_secret": _secret(settings),
+                "client_id": client_id(settings, google) or "",
+                "client_secret": _secret(settings, google),
                 "refresh_token": token.refresh_token,
                 "grant_type": "refresh_token",
             }
         )
     except GoogleError as exc:
         if str(exc) in ("invalid_grant", "unauthorized_client", "invalid_client"):
-            row = await session.get(OAuthToken, PROVIDER)
+            row = await session.get(OAuthToken, google.provider)
             if row is not None:
                 row.last_error = f"{exc}: yeniden giriş gerekli"[:300]
                 await session.flush()
-            logger.warning("Google refresh refused (%s): log in again", exc)
+            logger.warning("Google refresh refused for %s (%s): log in again", google.key, exc)
             raise NotConnectedError(
-                "Google bağlantısı sona erdi; scripts/google-login.ps1 ile yeniden giriş yap."
+                f"{google.label} bağlantısı sona erdi; {google.login_command} ile yeniden "
+                "giriş yap."
             ) from exc
         raise
-    fresh = _token_from(body, now, refresh=token.refresh_token)
-    await save_token(session, settings, fresh)
+    fresh = _token_from(body, now, refresh=token.refresh_token, scopes=google.scopes)
+    await save_token(session, settings, fresh, google=google)
     return fresh.access_token
 
 
@@ -267,26 +333,31 @@ class Status:
     missing: list[str]
 
 
-async def status(session: AsyncSession, settings: Settings) -> Status:
-    missing = missing_settings(settings)
+async def status(
+    session: AsyncSession, settings: Settings, google: GoogleAccount = PERSONAL
+) -> Status:
+    label = google.label
+    missing = missing_settings(settings, google)
     if missing:
-        return Status(False, False, None, "Google ayarları eksik: " + ", ".join(missing), missing)
-    row = await session.get(OAuthToken, PROVIDER)
+        return Status(False, False, None, f"{label} ayarları eksik: " + ", ".join(missing), missing)
+    row = await session.get(OAuthToken, google.provider)
     if row is None:
-        return Status(True, False, None, PENDING_NOTE, [])
+        return Status(True, False, None, pending_note(google), [])
     if row.last_error:
-        return Status(True, False, row.account, f"Google bağlantısı koptu ({row.last_error}).", [])
-    if await load_token(session, settings) is None:
+        return Status(True, False, row.account, f"{label} bağlantısı koptu ({row.last_error}).", [])
+    if await load_token(session, settings, google) is None:
         return Status(
-            True, False, row.account, "Google anahtarı çözülemedi (GOOGLE_TOKEN_KEY?).", []
+            True, False, row.account, f"{label} anahtarı çözülemedi (GOOGLE_TOKEN_KEY?).", []
         )
-    return Status(True, True, row.account, f"Google bağlı: {row.account or 'hesap'}", [])
+    return Status(True, True, row.account, f"{label} bağlı: {row.account or 'hesap'}", [])
 
 
-async def logout(session: AsyncSession, settings: Settings) -> bool:
+async def logout(
+    session: AsyncSession, settings: Settings, google: GoogleAccount = PERSONAL
+) -> bool:
     """Revokes the token at Google (best effort) and forgets it."""
-    token = await load_token(session, settings)
-    row = await session.get(OAuthToken, PROVIDER)
+    token = await load_token(session, settings, google)
+    row = await session.get(OAuthToken, google.provider)
     if row is None:
         return False
     if token is not None:

@@ -98,6 +98,7 @@ async def test_employees_are_synced_from_the_team_config(
         ("ads", "Metrics", DeskRow.BACK, 3),
         ("content", "Creator", DeskRow.FRONT, 0),
         ("social", "Buddy", DeskRow.FRONT, 1),
+        ("campus", "Campus", DeskRow.BACK, 4),
     ]
     assert rows[0].is_coordinator
     assert rows[0].role == "Chief of Staff"
@@ -519,6 +520,7 @@ async def test_snapshot_endpoint(client: tuple[httpx2.AsyncClient, ScriptedLLM])
         ("ads", {"row": "back", "col": 3}, "break"),
         ("content", {"row": "front", "col": 0}, "break"),
         ("social", {"row": "front", "col": 1}, "break"),
+        ("campus", {"row": "back", "col": 4}, "break"),
     ]
     first = snapshot["employees"][1]
     assert (first["name"], first["role"], first["color"]) == ("Scholar", "Akademik", "#4cbcff")
