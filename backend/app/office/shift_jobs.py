@@ -254,7 +254,14 @@ async def _tell_user(ctx: ShiftContext, text: str, kind: str) -> None:
     )
     conversation.updated_at = ctx.now
     conversation.pending_action = None  # a newer message: an older question is not answered next
-    ctx.pushes.append(Notification(title="Ders notları 📒", body=preview(text), tag=kind))
+    ctx.pushes.append(
+        Notification(
+            title="Ders notları 📒",
+            body=preview(text),
+            tag=kind,
+            telegram=f"**Ders notları 📒**\n{text}",
+        )
+    )
 
 
 async def source_watch(ctx: ShiftContext) -> str | None:

@@ -73,7 +73,13 @@ yaver/
         notebook.py          # write_note (çalışan yoksa yazmaz, durum notları günde bir), record_shift (gelen kutusu)
       integrations/          # web_search.py (Tavily Bearer / Brave, anahtar yoksa None; `Metered`: günlük sınır
                              #   WEB_SEARCH_DAILY_LIMIT, her çağrı `integration_calls`'a; sonuç kaynaklı, cevap
-                             #   kaynak adı vermezse kod "Kaynaklar:" ekler), meta_ads.py (iskelet)
+                             #   kaynak adı vermezse kod "Kaynaklar:" ekler), meta_ads.py (iskelet),
+                             #   telegram.py (Bot API, giden HTTPS / long polling; token log'a düşmez; CLI `check` /
+                             #   `chats`). Bot: services/telegram_bot.py - yalnız TELEGRAM_CHAT_ID'ye cevap, mesaj
+                             #   ana sohbete (coordinator.handle), sesli not STT'den, "Geri al" düğmesi; YALNIZ canlıda
+                             #   dinler (SCHEDULER_ENABLED). `send_push` her bildirimi Telegram'a da yollar
+                             #   (`Notification.telegram`: tam metin; "" = gönderme). Başvuranın adı Telegram'a gitmez.
+                             #   docs/tr/telegram.md
       integrations/google/   # auth.py (masaüstü OAuth + PKCE, token `oauth_tokens`'ta Fernet ile şifreli, GOOGLE_TOKEN_KEY;
                              #   iki hesap: `PERSONAL` (provider "google": Gmail + Takvim) ve `NEXA` ("google_nexa": yalnız
                              #   gmail.readonly, nexacampus.tech başvuruları; `-Account nexa`, NEXA_GOOGLE_CLIENT_ID opsiyonel);

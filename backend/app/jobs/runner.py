@@ -150,7 +150,11 @@ async def _notify(
 ) -> None:
     """The message is in the chat already; a failed push must not fail the job."""
     notification = Notification(
-        title=PUSH_TITLES[job_id], body=preview(text), url="/#/chat", tag=job_id
+        title=PUSH_TITLES[job_id],
+        body=preview(text),
+        url="/#/chat",
+        tag=job_id,
+        telegram=f"**{PUSH_TITLES[job_id]}**\n{text}",  # the whole message
     )
     try:
         await send_push(session, settings, notification, now)

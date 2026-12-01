@@ -160,7 +160,12 @@ async def prepare_due(
                 await send_push(
                     session,
                     settings,
-                    Notification(title="Toplantı hazırlığı 🚀", body=preview(text), tag=KIND),
+                    Notification(
+                        title="Toplantı hazırlığı 🚀",
+                        body=preview(text),
+                        tag=KIND,
+                        telegram=f"**Toplantı hazırlığı 🚀**\n{text}",
+                    ),
                     now,
                 )
             except Exception:

@@ -107,7 +107,15 @@ def notification_for(report: InboxReport) -> Notification | None:
         )
     title = "Yeni başvuru 📨" if len(report.new) == 1 else f"{len(report.new)} yeni başvuru 📨"
     body = " | ".join(a.line for a in report.new)
-    return Notification(title=title, body=body[:180], url="/#/office", tag=f"campus:{first_id}")
+    found = Counter(a.program for a in report.new)
+    return Notification(
+        title=title,
+        body=body[:180],
+        url="/#/office",
+        tag=f"campus:{first_id}",
+        # Telegram keeps messages on its servers: the program, never the name
+        telegram=f"**{title}**\n{_counts(found)} (ad NEXA kutusunda)",
+    )
 
 
 def notebook_line(report: InboxReport) -> str | None:

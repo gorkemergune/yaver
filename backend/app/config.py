@@ -150,6 +150,13 @@ class Settings(BaseSettings):
     # can't pose as a new address to get past the wrong-password limit.
     trusted_proxies: str = "127.0.0.1,::1,172.16.0.0/12"
 
+    # --- Telegram (docs/tr/telegram.md) ---
+    # The phone's way in when the computer can't be reached from outside: chat with Yaver
+    # and get its notifications in Telegram. The live stack polls (SCHEDULER_ENABLED); only
+    # TELEGRAM_CHAT_ID is answered - until it is set, /start replies with the chat's id.
+    telegram_bot_token: SecretStr | None = None
+    telegram_chat_id: int | None = None
+
     # --- Web Push (Phase 1) ---
     vapid_public_key: str | None = None
     vapid_private_key: SecretStr | None = None

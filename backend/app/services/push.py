@@ -1,6 +1,11 @@
 """Web Push (VAPID): the morning briefing, the evening check-in and follow-ups also arrive
 as notifications. Keys come from .env (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY /
-VAPID_SUBJECT); without them nothing is sent and the web app hides the switch."""
+VAPID_SUBJECT); without them nothing is sent and the web app hides the switch.
+
+Every notification also goes to the user's Telegram chat when it is set up
+(app.integrations.telegram): the whole message there (`telegram`), not the 180-character
+preview; `telegram=""` keeps one out of Telegram (an applicant's name: Telegram stores
+messages on its servers)."""
 
 import asyncio
 import datetime as dt
@@ -15,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.db.models import PushSubscription
+from app.integrations import telegram as tg
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +36,13 @@ class Notification:
     body: str
     url: str = "/#/chat"
     tag: str | None = None  # same tag replaces the previous notification
+    # Telegram's text: None = title + body, "" = not to Telegram
+    telegram: str | None = None
+
+    def telegram_text(self) -> str:
+        if self.telegram is not None:
+            return self.telegram
+        return f"**{self.title}**\n{self.body}"
 
     def payload(self) -> str:
         return json.dumps(
@@ -76,8 +89,12 @@ send_one = _webpush
 async def send_push(
     session: AsyncSession, settings: Settings, notification: Notification, now: dt.datetime
 ) -> dict[str, int]:
-    """To every subscription; gone ones are deleted. Never raises for a failed send."""
+    """To every subscription (and Telegram); gone ones are deleted. Never raises for a
+    failed send."""
     result = {"sent": 0, "removed": 0, "failed": 0}
+    text = notification.telegram_text()
+    if text:
+        await tg.notify(settings, text)
     if not push_enabled(settings):
         return result
     rows = (await session.scalars(select(PushSubscription))).all()

@@ -40,6 +40,7 @@ from app.llm.stt import get_stt
 from app.office.state import get_office
 from app.services.auth import auth_enabled, configured_password
 from app.services.backup import backup_if_due
+from app.services.telegram_bot import start_bot
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +70,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             background.append(asyncio.create_task(catch_up(settings)))
         except Exception:  # the chat must work even if the scheduler can't start
             logger.exception("Scheduler could not start")
+        # the phone's chat (docs/tr/telegram.md); only here: two pollers steal messages
+        bot = start_bot(settings)
+        if bot is not None:
+            background.append(bot)
     yield
     if scheduler is not None:
         scheduler.shutdown(wait=False)
